@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2e8b57">
+<title>Змейка: живая природа</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+
+  html, body {
+    height: 100%;
+    overscroll-behavior: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: "Consolas", "Courier New", monospace;
+    overflow: hidden;
+    background: #87ceeb;
+    color: #fff;
+    touch-action: manipulation;
+  }
+
+  #hud {
+    position: fixed;
+    top: calc(10px + env(safe-area-inset-top));
+    left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: clamp(12px, 3.4vw, 18px); letter-spacing: 2px;
+    color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.7);
+    z-index: 5;
+  }
+  #hud .left { display: flex; gap: 14px; }
+  #hud .right { display: flex; gap: 6px; }
+
+  .miniBtn {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.4);
+    font-family: inherit; font-size: clamp(10px, 2.6vw, 13px); letter-spacing: 1px;
+    padding: clamp(6px, 1.6vw, 10px) clamp(8px, 2.4vw, 14px);
+    border-radius: 6px; cursor: pointer; transition: 0.2s;
+  }
+  .miniBtn:active { background: rgba(255,255,255,0.35); }
+
+  #dpad {
+    position: fixed;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    grid-template-columns: repeat(3, min(18vw, 70px));
+    grid-template-rows: repeat(3, min(18vw, 70px));
+    gap: 6px;
+    z-index: 6;
+  }
+  .dpadBtn {
+    background: rgba(255,255,255,0.2);
+    border: 2px solid rgba(124,252,0,0.6);
+    border-radius: 14px;
+    color: #fff;
+    font-size: clamp(22px, 6vw, 28px);
+    cursor: pointer;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.7);
+    box-shadow: 0 0 10px rgba(124,252,0,0.3);
+    transition: background 0.1s;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .dpadBtn:active { background: rgba(124,252,0,0.6); }
+  #dpad .up    { grid-area: 1 / 2; }
+  #dpad .left  { grid-area: 2 / 1; }
+  #dpad .right { grid-area: 2 / 3; }
+  #dpad .down  { grid-area: 3 / 2; }
+  #dpad .pause { grid-area: 2 / 2; font-size: clamp(16px, 4.5vw, 20px); }
+
+  #tutBar {
+    position: fixed;
+    top: calc(52px + env(safe-area-inset-top));
+    left: 50%; transform: translateX(-50%);
+    background: rgba(20, 60, 35, 0.85);
+    border: 1px solid #7cfc00; border-radius: 10px;
+    padding: 10px 16px; font-size: clamp(12px, 3.2vw, 16px); letter-spacing: 1px;
+    color: #d8f5c8; text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+    box-shadow: 0 0 15px rgba(124,252,0,0.4);
+    display: none; z-index: 8; text-align: center; max-width: 92%;
+  }
+  #tutBar b { color: #b6ff6a; }
+
+  #overlay {
+    position: fixed; inset: 0;
+    background: rgba(10, 30, 20, 0.72);
+    backdrop-filter: blur(4px);
+    z-index: 10; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.6s;
+  }
+  #overlay.hidden { display: none; }
+  #overlay.fading { opacity: 0; }
+
+  .screen {
+    display: none; flex-direction: column; align-items: center;
+    text-align: center; padding: 16px; max-height: 100vh; overflow-y: auto;
+  }
+  .screen.active { display: flex; }
+
+  .screen h1 {
+    font-size: clamp(26px, 8vw, 40px); letter-spacing: 4px;
+    text-shadow: 0 0 15px #7cfc00, 0 0 40px #228b22; margin-bottom: 10px;
+  }
+  .screen h2 {
+    font-size: clamp(20px, 6vw, 28px); letter-spacing: 3px; margin-bottom: 12px;
+    color: #b6ff6a; text-shadow: 0 0 12px rgba(124,252,0,0.6);
+  }
+  #overTitle { color: #ff6b6b; text-shadow: 0 0 15px #ff6b6b; }
+
+  .screen p, .screen small { color: #d8f5c8; margin-bottom: 6px; font-size: clamp(12px, 3.2vw, 15px); }
+
+  .btn {
+    background: #2e8b57; color: #fff;
+    border: 2px solid #7cfc00;
+    font-family: inherit; font-size: clamp(13px, 3.6vw, 16px); letter-spacing: 2px;
+    padding: clamp(10px, 2.8vw, 13px) 20px; border-radius: 8px; cursor: pointer;
+    margin: 4px; min-width: min(260px, 82vw);
+    box-shadow: 0 0 12px rgba(124,252,0,0.4); transition: 0.2s;
+  }
+  .btn:active { background: #3cb371; box-shadow: 0 0 25px #7cfc00; }
+  .btn.active { background: #7cfc00; color: #14351f; font-weight: bold; }
+
+  .modes { display: flex; flex-wrap: wrap; justify-content: center; }
+  .modes .btn { min-width: min(130px, 28vw); font-size: clamp(11px, 3.2vw, 14px); padding: 9px 10px; }
+  .modeBtn.retroBtn { border-color: #39ff14; }
+  .modeBtn.retroBtn.active { background: #39ff14; color: #000; }
+  .modeBtn.ultraBtn { border-color: #ffd700; box-shadow: 0 0 14px rgba(255,215,0,0.6); }
+  .modeBtn.ultraBtn.active { background: #ffd700; color: #2b1b00; }
+
+  .controlsTable { border-collapse: collapse; margin: 8px 0 12px; font-size: clamp(11px, 3vw, 14px); }
+  .controlsTable td { border: 1px solid rgba(124,252,0,0.5); padding: 6px 10px; }
+  .controlsTable td:first-child { color: #7cfc00; font-weight: bold; text-align: center; }
+
+  #history {
+    position: fixed;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    left: 10px;
+    font-size: clamp(10px, 2.8vw, 13px); color: #fff; text-shadow: 0 2px 5px rgba(0,0,0,0.7);
+    z-index: 5;
+  }
+
+  #modeBadge {
+    position: fixed;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    right: 10px;
+    font-size: clamp(9px, 2.6vw, 12px); color: #fff; opacity: 0.75;
+    text-shadow: 0 2px 5px rgba(0,0,0,0.7); z-index: 5;
+  }
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <div class="left">
+    <span id="score">СЧЁТ: 0</span>
+    <span id="best">РЕКОРД: 0</span>
+  </div>
+  <div class="right">
+    <button class="miniBtn" id="pauseBtn">⏸ (P)</button>
+    <button class="miniBtn" id="fullscreenBtn">⛶ (F)</button>
+  </div>
+</div>
+
+<div id="dpad">
+  <button class="dpadBtn up"    data-dir="up">⬆</button>
+  <button class="dpadBtn left"  data-dir="left">⬅</button>
+  <button class="dpadBtn pause" id="dpadPause">⏸</button>
+  <button class="dpadBtn right" data-dir="right">➡</button>
+  <button class="dpadBtn down"  data-dir="down">⬇</button>
+</div>
+
+<div id="tutBar"></div>
+<div id="history"></div>
+<div id="modeBadge"></div>
+
+<div id="overlay">
+
+  <div class="screen active" id="scr-menu">
+    <h1>SNAKE: NATURE</h1>
+    <p>Живая змейка в настоящем 3D-мире</p>
+    <button class="btn" id="btnPlay">▶ ИГРАТЬ</button>
+    <button class="btn" id="btnTutorial">🎓 ОБУЧЕНИЕ</button>
+    <button class="btn" id="btnControls">🎮 УПРАВЛЕНИЕ</button>
+    <button class="btn" id="btnSettings">⚙ НАСТРОЙКИ</button>
+    <p style="margin-top:12px">Выбор режима:</p>
+    <div class="modes">
+      <button class="btn modeBtn retroBtn" data-mode="retro">🕹 1.0</button>
+      <button class="btn modeBtn" data-mode="2d">🟩 2D</button>
+      <button class="btn modeBtn" data-mode="3d">🌍 3D</button>
+      <button class="btn modeBtn" data-mode="4d">🌙 4D</button>
+      <button class="btn modeBtn ultraBtn" data-mode="ultra">🚀 2.0</button>
+    </div>
+    <small id="modeNote"></small>
+    <small id="menuBest"></small>
+  </div>
+
+  <div class="screen" id="scr-controls">
+    <h2>УПРАВЛЕНИЕ</h2>
+    <table class="controlsTable">
+      <tr><td>Кнопки ⬆⬅⏸➡⬇ внизу</td><td>движение пальцем</td></tr>
+      <tr><td>Стрелки / WASD</td><td>движение с клавиатуры</td></tr>
+      <tr><td>P / Пробел / ⏸ / Esc</td><td>пауза</td></tr>
+      <tr><td>F</td><td>полный экран</td></tr>
+    </table>
+    <p>Змейка не может развернуться назад на 180°.</p>
+    <p>Каждое яблоко: +10 очков и чуть быстрее игра.</p>
+    <p>Если проигрыш включён — край поля и хвост смертельны.</p>
+    <p>Если проигрыш выключен — края становятся порталами.</p>
+    <button class="btn" id="btnBack1">← НАЗАД</button>
+  </div>
+
+  <div class="screen" id="scr-settings">
+    <h2>НАСТРОЙКИ</h2>
+    <p>Скорость игры:</p>
+    <div>
+      <button class="btn speedBtn" data-speed="easy">🐢 МЕДЛЕННО</button>
+      <button class="btn speedBtn" data-speed="normal">🚶 ОБЫЧНО</button>
+      <button class="btn speedBtn" data-speed="hard">🐇 БЫСТРО</button>
+    </div>
+    <p style="margin-top:14px">Проигрыш:</p>
+    <button class="btn" id="btnDeaths">💀 ПРОИГРЫШ ВКЛЮЧЁН</button>
+    <p style="margin-top:14px">Звук:</p>
+    <button class="btn" id="btnSound">🔊 ВКЛЮЧЁН</button>
+    <button class="btn" id="btnBack2" style="margin-top:16px">← НАЗАД</button>
+  </div>
+
+  <div class="screen" id="scr-pause">
+    <h2>⏸ ПАУЗА</h2>
+    <button class="btn" id="btnResume">▶ ПРОДОЛЖИТЬ</button>
+    <button class="btn" id="btnToMenu">🏠 В МЕНЮ</button>
+  </div>
+
+  <div class="screen" id="scr-over">
+    <h2 id="overTitle">GAME OVER</h2>
+    <p id="finalScore" style="font-size:20px"></p>
+    <p id="overBest"></p>
+    <button class="btn" id="btnAgain">🔁 ИГРАТЬ СНОВА</button>
+    <button class="btn" id="btnToMenu2">🏠 В МЕНЮ</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+        onerror="window.THREE_FAILED = true"></script>
+
+<script>
+"use strict";
+
+// ============================================================
+// Безопасное хранилище: если localStorage запрещён — игра
+// всё равно работает, просто не запоминает счёты
+// ============================================================
+const store = {
+  get(key, fallback) {
+    try { return localStorage.getItem(key) ?? fallback; } catch (e) { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) {}
+  }
+};
+
+// ============================================================
+// Защита от случайного зума и выделения на телефоне
+// ============================================================
+document.addEventListener("gesturestart", e => e.preventDefault());
+document.addEventListener("dblclick", e => e.preventDefault());
+document.addEventListener("contextmenu", e => e.preventDefault());
+
+// ============================================================
+// ОБЩЕЕ
+// ============================================================
+const scoreEl = document.getElementById("score");
+const bestEl = document.getElementById("best");
+const historyEl = document.getElementById("history");
+const overlayEl = document.getElementById("overlay");
+const tutBar = document.getElementById("tutBar");
+const dpadEl = document.getElementById("dpad");
+
+const SPEEDS = {
+  easy:   { start: 300, min: 240 },
+  normal: { start: 240, min: 180 },
+  hard:   { start: 170, min: 110 }
+};
+let speedPref = store.get("snakeSpeed", "easy");
+let soundOn = store.get("snakeSound", "on") !== "off";
+let deathless = store.get("snakeDeathless", "off") === "on";
+
+function canDo3d() {
+  if (typeof THREE === "undefined" || window.THREE_FAILED) return false;
+  try {
+    const test = document.createElement("canvas");
+    return !!(test.getContext("webgl") || test.getContext("experimental-webgl"));
+  } catch (e) { return false; }
+}
+const HAS_3D = canDo3d();
+
+let mode = store.get("snakeMode", "3d");
+if (!HAS_3D && mode !== "retro" && mode !== "2d") mode = "2d";
+
+const MODE_NOTES = {
+  retro: "1.0: классика — чёрный экран, квадратики и чиптюн",
+  "2d":  "2D: плоский живой мир, работает без интернета",
+  "3d":  "3D: живая природа с видом сверху",
+  "4d":  "4D: время идёт — день сменяется ночью",
+  ultra: "2.0: мир 4D + золотая змейка, искры и 8 бабочек"
+};
+const MODE_NAMES = {
+  retro: "1.0 КЛАССИКА", "2d": "2D РЕЖИМ", "3d": "3D РЕЖИМ",
+  "4d": "4D РЕЖИМ", ultra: "2.0 УЛЬТРА"
+};
+
+// Ссылки на 3D-объекты объявлены один раз, присваиваются в блоке ниже
+let renderer3d = null, hemiLight, sunLight, fenceMat, camera3, scene3;
+let apply3dStyle = () => {};
+let updateSparkles = () => {};
+let seedTrail = () => {}, trimTrail = () => {}, updateBody3d = () => {};
+let headGroup = null, tongue = null, apple = null, butterflies = [], clouds = [];
+let toWorld = (c) => c;
+let trail = [];
+let cv2 = null, ctx2 = null, grassSpots = [];
+
+function setMode(m) {
+  if (m !== "retro" && m !== "2d" && !HAS_3D) m = "2d";
+  mode = m;
+  store.set("snakeMode", mode);
+  updateModeUI();
+  if (USE_3D) {
+    apply3dStyle();
+    spawnFood();
+  }
+}
+
+function updateModeUI() {
+  document.querySelectorAll(".modeBtn").forEach(b =>
+    b.classList.toggle("active", b.dataset.mode === mode));
+  document.getElementById("modeNote").textContent = MODE_NOTES[mode];
+  document.getElementById("modeBadge").textContent =
+    MODE_NAMES[mode] + (HAS_3D ? "" : " • БЕЗ ИНТЕРНЕТА");
+  if (renderer3d) {
+    renderer3d.domElement.style.display =
+      (mode === "retro" || mode === "2d") ? "none" : "block";
+    if (cv2) cv2.style.display = (mode === "retro" || mode === "2d") ? "block" : "none";
+  }
+}
+
+function showScreen(name) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  if (name) {
+    document.getElementById("scr-" + name).classList.add("active");
+    overlayEl.classList.remove("hidden");
+    overlayEl.classList.remove("fading");
+  } else {
+    overlayEl.classList.add("fading");
+    setTimeout(() => overlayEl.classList.add("hidden"), 600);
+  }
+  updateDpadVisibility();
+}
+
+// Кнопки управления видны только во время игры и в паузе
+function updateDpadVisibility() {
+  dpadEl.style.display = (playing || paused) ? "grid" : "none";
+}
+
+function getScores() {
+  try { return JSON.parse(store.get("snakeScoresNature", "[]")); }
+  catch (e) { return []; }
+}
+function saveScore(s) {
+  const scores = getScores();
+  scores.push(s);
+  store.set("snakeScoresNature", JSON.stringify(scores));
+  showHistory();
+}
+function showHistory() {
+  const scores = getScores();
+  historyEl.textContent = scores.length
+    ? "ЗАБЕГИ: " + scores.slice(-3).join(" • ") : "";
+}
+function getBest() {
+  return getScores().length ? Math.max(...getScores()) : 0;
+}
+function updateHud() {
+  scoreEl.textContent = "СЧЁТ: " + score;
+  bestEl.textContent = "РЕКОРД: " + getBest();
+  document.getElementById("menuBest").textContent =
+    getBest() ? "Твой рекорд: " + getBest() + " очков" : "Рекордов пока нет — установи первый!";
+}
+
+// ==================== ЗВУК И МУЗЫКА ====================
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+}
+
+function playTone(freq, dur, type = "sine", vol = 0.12, when = 0) {
+  if (!soundOn || !audioCtx) return;
+  try {
+    const t = audioCtx.currentTime + when;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t);
+    o.stop(t + dur);
+  } catch (e) {}
+}
+
+// Мелодия 3D/2D — спокойный до-мажор
+const MELODY  = [262,330,392,330,523,392,330,262, 294,349,440,349,587,440,349,294,
+                 262,330,392,330,523,392,659,523, 349,294,247,294,196,0,0,0];
+const BASS    = [131,0,0,0,165,0,0,0,131,0,0,0,196,0,0,0,
+                 131,0,0,0,165,0,0,0,175,0,0,0,131,0,0,0];
+// Мелодия 4D/2.0 — таинственный ля-минор
+const MELODY4 = [220,262,330,440,330,262,220,0, 247,294,370,494,370,294,247,0,
+                 220,262,330,440,523,440,330,262, 294,247,220,196,220,0,0,0];
+const BASS4   = [110,0,0,0,131,0,0,0,110,0,0,0,165,0,0,0,
+                 110,0,0,0,131,0,0,0,147,0,0,0,110,0,0,0];
+// Ретро-мелодия для 1.0
+const MELODY_RETRO = [523,0,392,0,330,392,440,392, 330,0,294,0,262,0,294,330,
+                      392,0,440,0,523,440,392,330, 294,330,392,294,262,0,0,0];
+const BEAT = 240;
+let musicTimer = null, musicStep = 0;
+
+function startMusic() {
+  if (!soundOn || musicTimer) return;
+  ensureAudio();
+  musicStep = 0;
+  musicTimer = setInterval(() => {
+    let mel, bas, type, bassType;
+    if (mode === "retro") {
+      mel = MELODY_RETRO; bas = null; type = "square"; bassType = "square";
+    } else if (mode === "4d" || mode === "ultra") {
+      mel = MELODY4; bas = BASS4; type = "triangle"; bassType = "sine";
+    } else {
+      mel = MELODY; bas = BASS; type = "triangle"; bassType = "sine";
+    }
+    const m = mel[musicStep % mel.length];
+    const b = bas ? bas[musicStep % bas.length] : 0;
+    if (m) playTone(m, 0.3, type, 0.05);
+    if (b) playTone(b, 0.6, bassType, 0.06);
+    musicStep++;
+  }, BEAT);
+}
+function stopMusic() {
+  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+}
+
+function playLoseSound() {
+  ensureAudio();
+  [440, 392, 330, 262, 196].forEach((f, i) =>
+    playTone(f, 0.45, mode === "retro" ? "square" : "sawtooth", 0.12, i * 0.18));
+}
+function playLaunchSound() {
+  ensureAudio();
+  if (mode === "retro") { playTone(523, 0.25, "square", 0.1); return; }
+  [262, 330, 392, 523].forEach((f, i) =>
+    playTone(f, 0.2, "triangle", 0.1, i * 0.12));
+}
+
+// ==================== ОБУЧЕНИЕ ====================
+let tutorial = false, tutIndex = -1, tutTimer = null;
+const tutSteps = [
+  "Шаг 1 из 5: нажми <b>стрелку</b> или кнопку <b>⬆⬅➡⬇</b> — змейка поползёт",
+  "Шаг 2 из 5: доберись до <b>яблока</b> — за него дают 10 очков",
+  "Шаг 3 из 5: не врезайся в <b>стенку</b> и в <b>свой хвост</b> — это конец игры",
+  "Шаг 4 из 5: нажми <b>⏸</b> — это пауза",
+  "Шаг 5 из 5: каждое яблоко делает игру <b>чуть быстрее</b>. Удачи!"
+];
+function showTutStep() {
+  tutBar.innerHTML = tutSteps[tutIndex];
+  tutBar.style.display = "block";
+}
+function tutNext() {
+  clearTimeout(tutTimer);
+  tutIndex++;
+  if (tutIndex < tutSteps.length) {
+    showTutStep();
+    if (tutIndex >= 2) tutTimer = setTimeout(tutNext, 5000);
+  } else {
+    tutBar.innerHTML = "🎉 <b>Обучение пройдено! Играй!</b>";
+    tutTimer = setTimeout(() => { tutBar.style.display = "none"; }, 3000);
+    tutorial = false;
+  }
+}
+function startTutorial() {
+  tutorial = true; tutIndex = -1;
+  gameStart();
+  tutNext();
+}
+function tutAdvanceOnTurn() { if (tutorial && tutIndex === 0) tutNext(); }
+function tutAdvanceOnEat()  { if (tutorial && tutIndex === 1) tutNext(); }
+
+// ==================== СОСТОЯНИЕ ИГРЫ ====================
+const W = 20, H = 20;
+let snake, direction, score = 0, speed, playing = false, paused = false;
+let lastStep = 0, launching = false, launchStart = 0;
+const LAUNCH_TIME = 1400;
+let pendingDir = null; // очередь поворотов — защита от разворота в себя
+let justWrapped = false;
+
+// ============================================================
+// 3D / 4D / 2.0 МИР
+// ============================================================
+if (HAS_3D) {
+try {
+  scene3 = new THREE.Scene();
+  scene3.background = new THREE.Color(0x87ceeb);
+  scene3.fog = new THREE.Fog(0x87ceeb, 40, 90);
+
+  camera3 = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 200);
+  renderer3d = new THREE.WebGLRenderer({ antialias: true });
+  renderer3d.setSize(innerWidth, innerHeight);
+  renderer3d.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer3d.shadowMap.enabled = true;
+  renderer3d.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer3d.domElement);
+
+  hemiLight = new THREE.HemisphereLight(0xbfe8ff, 0x3a6b2a, 0.9);
+  scene3.add(hemiLight);
+  sunLight = new THREE.DirectionalLight(0xfff3d6, 1.0);
+  sunLight.position.set(15, 25, 10);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.camera.left = -20; sunLight.shadow.camera.right = 20;
+  sunLight.shadow.camera.top = 20; sunLight.shadow.camera.bottom = -20;
+  scene3.add(sunLight);
+
+  // --- Земля с травой ---
+  function makeGrassTexture() {
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const g = c.getContext("2d");
+    g.fillStyle = "#4c9a3f";
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 900; i++) {
+      const shades = ["#3f8a34", "#57ad48", "#63b855", "#448a3a", "#6fc061"];
+      g.fillStyle = shades[Math.floor(Math.random() * shades.length)];
+      g.fillRect(Math.random() * 256, Math.random() * 256,
+        2 + Math.random() * 4, 1 + Math.random() * 3);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 6);
+    return tex;
+  }
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 60),
+    new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 1 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene3.add(ground);
+
+  // --- Забор: дерево при проигрыше, светящийся портал без него ---
+  fenceMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.8 });
+  function fenceRun(x1, z1, x2, z2) {
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.12, 0.08), fenceMat);
+    rail.position.set((x1 + x2) / 2, 0.45, (z1 + z2) / 2);
+    rail.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
+    rail.castShadow = true;
+    scene3.add(rail);
+  }
+  fenceRun(-W/2, -H/2, W/2, -H/2);
+  fenceRun(-W/2, H/2, W/2, H/2);
+  fenceRun(-W/2, -H/2, -W/2, H/2);
+  fenceRun(W/2, -H/2, W/2, H/2);
+  [[-W/2,-H/2],[W/2,-H/2],[-W/2,H/2],[W/2,H/2]].forEach(p => {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.8, 0.18), fenceMat);
+    post.position.set(p[0], 0.4, p[1]);
+    post.castShadow = true;
+    scene3.add(post);
+  });
+
+  // --- Природа ---
+  function addTree(x, z, scale, foliage) {
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18*scale, 0.25*scale, 1.2*scale, 8),
+      new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.9 }));
+    trunk.position.set(x, 0.6*scale, z);
+    trunk.castShadow = true;
+    scene3.add(trunk);
+    const crown = new THREE.Mesh(
+      new THREE.SphereGeometry(0.9*scale, 12, 12),
+      new THREE.MeshStandardMaterial({ color: foliage, roughness: 0.9 }));
+    crown.position.set(x, 1.5*scale, z);
+    crown.scale.y = 1.2;
+    crown.castShadow = true;
+    scene3.add(crown);
+  }
+  const flowerColors = [0xff69b4, 0xffd700, 0xff4500, 0x9370db, 0xff8c00];
+  function addFlower(x, z, color) {
+    const stem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.02, 0.02, 0.25, 5),
+      new THREE.MeshStandardMaterial({ color: 0x2e7d32 }));
+    stem.position.set(x, 0.12, z);
+    scene3.add(stem);
+    const petal = new THREE.Mesh(
+      new THREE.SphereGeometry(0.08, 8, 8),
+      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.15 }));
+    petal.position.set(x, 0.27, z);
+    scene3.add(petal);
+  }
+  function addRock(x, z, s) {
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.35*s, 0),
+      new THREE.MeshStandardMaterial({ color: 0x9a9a90, roughness: 1 }));
+    rock.position.set(x, 0.2*s, z);
+    rock.rotation.set(Math.random(), Math.random(), Math.random());
+    rock.castShadow = true;
+    scene3.add(rock);
+  }
+  for (let i = 0; i < 26; i++) {
+    const side = Math.floor(Math.random() * 4);
+    let x, z;
+    if (side === 0) { x = -28 + Math.random()*56; z = -28 + Math.random()*9; }
+    if (side === 1) { x = -28 + Math.random()*56; z = 19 + Math.random()*9; }
+    if (side === 2) { x = -28 + Math.random()*9; z = -28 + Math.random()*56; }
+    if (side === 3) { x = 19 + Math.random()*9; z = -28 + Math.random()*56; }
+    if (side === 0 || side === 1) { if (Math.abs(x) < 11) continue; }
+    else { if (Math.abs(z) < 11) continue; }
+    const greens = [0x2e7d32, 0x388e3c, 0x43a047, 0x1b5e20, 0xe07b39];
+    addTree(x, z, 0.8 + Math.random()*1.2, greens[Math.floor(Math.random()*greens.length)]);
+  }
+  for (let i = 0; i < 10; i++)
+    addRock(-27 + Math.random()*54, -27 + Math.random()*54, 0.7 + Math.random());
+  for (let i = 0; i < 25; i++)
+    addFlower(-W/2 + 1 + Math.random()*(W-2), -H/2 + 1 + Math.random()*(H-2),
+      flowerColors[Math.floor(Math.random()*flowerColors.length)]);
+
+  // --- Облака ---
+  for (let i = 0; i < 6; i++) {
+    const cloud = new THREE.Group();
+    for (let j = 0; j < 4; j++) {
+      const puff = new THREE.Mesh(
+        new THREE.SphereGeometry(1 + Math.random(), 8, 8),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }));
+      puff.position.set(j*1.3 - 2, Math.random()*0.4, Math.random()*0.8);
+      cloud.add(puff);
+    }
+    cloud.position.set(-25 + Math.random()*50, 9 + Math.random()*4, -25 + Math.random()*50);
+    scene3.add(cloud);
+    clouds.push(cloud);
+  }
+
+  // --- Бабочки ---
+  const wingColors = [0xff69b4, 0xffd700, 0x9370db, 0xff4500, 0x00e5ff, 0xffd700, 0xff69b4, 0x9370db];
+  for (let i = 0; i < 8; i++) {
+    const b = new THREE.Group();
+    const wm = new THREE.MeshStandardMaterial({
+      color: wingColors[i], side: THREE.DoubleSide,
+      emissive: wingColors[i], emissiveIntensity: 0.2 });
+    const w1 = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.35), wm);
+    w1.position.x = -0.12;
+    const w2 = w1.clone(); w2.position.x = 0.12;
+    b.add(w1, w2);
+    scene3.add(b);
+    butterflies.push({ g: b, w1, w2,
+      r: 5 + Math.random()*6, a: Math.random()*Math.PI*2,
+      h: 1.5 + Math.random()*2, sp: 0.3 + Math.random()*0.4 });
+  }
+
+  // --- Живая змейка ---
+  toWorld = (c) => new THREE.Vector3(c.x - W/2 + 0.5, 0, c.y - H/2 + 0.5);
+
+  const headMat = new THREE.MeshStandardMaterial({ color: 0x4caf50, roughness: 0.5 });
+  headGroup = new THREE.Group();
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 24), headMat);
+  headMesh.scale.set(1, 0.9, 1.25);
+  headMesh.castShadow = true;
+  headGroup.add(headMesh);
+  [-0.16, 0.16].forEach(dx => {
+    const eye = new THREE.Mesh(
+      new THREE.SphereGeometry(0.1, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0xffd54f }));
+    eye.position.set(dx, 0.16, -0.28);
+    headGroup.add(eye);
+    const pupil = new THREE.Mesh(
+      new THREE.SphereGeometry(0.045, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0x111111 }));
+    pupil.position.set(dx, 0.17, -0.36);
+    headGroup.add(pupil);
+  });
+  tongue = new THREE.Mesh(
+    new THREE.BoxGeometry(0.06, 0.02, 0.45),
+    new THREE.MeshStandardMaterial({ color: 0xff1744 }));
+  tongue.position.set(0, 0.02, -0.65);
+  headGroup.add(tongue);
+  scene3.add(headGroup);
+
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0x3d9e46, roughness: 0.45, metalness: 0.05 });
+  let bodyMesh = null;
+  const BODY_RADIUS = 0.3;
+  const TRAIL_STEP = 0.04;
+  trail = [];
+
+  seedTrail = function() {
+    trail.length = 0;
+    const start = toWorld(snake[0]);
+    for (let i = 0; i < 20; i++)
+      trail.push(new THREE.Vector3(
+        start.x - direction.x * i * TRAIL_STEP, 0.3,
+        start.z - direction.y * i * TRAIL_STEP));
+  };
+  trimTrail = function(bodyLen) {
+    let total = 0;
+    for (let i = 1; i < trail.length; i++) total += trail[i].distanceTo(trail[i-1]);
+    while (total > bodyLen && trail.length > 3) {
+      total -= trail[trail.length-1].distanceTo(trail[trail.length-2]);
+      trail.pop();
+    }
+  };
+  function taperTube(geo, curve, tubularSegs, radialSegs) {
+    const pos = geo.attributes.position;
+    const perRing = radialSegs + 1;
+    for (let ring = 0; ring <= tubularSegs; ring++) {
+      const t = ring / tubularSegs;
+      const k = Math.max(0, (t - 0.55) / 0.45);
+      const f = 1 - 0.75 * Math.pow(k, 1.4);
+      const center = curve.getPointAt(t);
+      for (let v = ring*perRing; v < (ring+1)*perRing; v++) {
+        pos.setXYZ(v,
+          center.x + (pos.getX(v) - center.x) * f,
+          center.y + (pos.getY(v) - center.y) * f,
+          center.z + (pos.getZ(v) - center.z) * f);
+      }
+    }
+    pos.needsUpdate = true;
+  }
+  updateBody3d = function(now, needUpdate) {
+    if (trail.length < 3) return;
+    if (!needUpdate && bodyMesh) return; // на паузе и в меню геометрию не пересобираем
+    const pts = [];
+    for (let i = 0; i < trail.length; i++) {
+      const p = trail[i];
+      let dx = 0, dz = 1;
+      if (i < trail.length - 1) { dx = trail[i+1].x - p.x; dz = trail[i+1].z - p.z; }
+      else if (i > 0) { dx = p.x - trail[i-1].x; dz = p.z - trail[i-1].z; }
+      const len = Math.hypot(dx, dz) || 1;
+      const px = -dz/len, pz = dx/len;
+      const amp = 0.14 * Math.min(1, i/4);
+      const wave = Math.sin(i*0.55 - now*0.006);
+      pts.push(new THREE.Vector3(p.x + px*wave*amp, 0.3, p.z + pz*wave*amp));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const tubularSegs = Math.min(pts.length * 3, 140);
+    const geo = new THREE.TubeGeometry(curve, tubularSegs, BODY_RADIUS, 12, false);
+    taperTube(geo, curve, tubularSegs, 12);
+    if (bodyMesh) {
+      bodyMesh.geometry.dispose();
+      bodyMesh.geometry = geo;
+    } else {
+      bodyMesh = new THREE.Mesh(geo, bodyMat);
+      bodyMesh.castShadow = true;
+      scene3.add(bodyMesh);
+    }
+  };
+
+  // --- Яблоко ---
+  apple = new THREE.Group();
+  const appleBody = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 16, 16),
+    new THREE.MeshStandardMaterial({ color: 0xd32f2f, roughness: 0.3 }));
+  appleBody.castShadow = true;
+  apple.add(appleBody);
+  const leaf = new THREE.Mesh(
+    new THREE.ConeGeometry(0.1, 0.25, 6),
+    new THREE.MeshStandardMaterial({ color: 0x2e7d32 }));
+  leaf.position.set(0.08, 0.35, 0);
+  leaf.rotation.z = 0.6;
+  apple.add(leaf);
+  scene3.add(apple);
+
+  // --- Искры за хвостом (только для 2.0) ---
+  const sparkles = [];
+  for (let i = 0; i < 30; i++) {
+    const s = new THREE.Mesh(
+      new THREE.SphereGeometry(0.07, 6, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffd700, transparent: true }));
+    s.visible = false;
+    scene3.add(s);
+    sparkles.push({ m: s, life: 0, vy: 0 });
+  }
+  updateSparkles = function(now, isPlaying) {
+    if (isPlaying && mode === "ultra" && Math.random() < 0.35) {
+      const sp = sparkles.find(s => s.life <= 0);
+      if (sp) {
+        sp.m.position.copy(headGroup.position);
+        sp.m.position.x += (Math.random() - 0.5) * 0.6;
+        sp.m.position.z += (Math.random() - 0.5) * 0.6;
+        sp.m.position.y = 0.4 + Math.random() * 0.4;
+        sp.life = 1;
+        sp.vy = 0.02 + Math.random() * 0.03;
+      }
+    }
+    sparkles.forEach(sp => {
+      if (sp.life > 0) {
+        sp.life -= 0.02;
+        sp.m.position.y += sp.vy;
+        sp.m.scale.setScalar(Math.max(sp.life, 0.01));
+        sp.m.material.opacity = Math.max(sp.life, 0);
+        sp.m.visible = true;
+      } else {
+        sp.m.visible = false;
+      }
+    });
+  };
+
+  // --- Оформление под выбранный режим ---
+  apply3dStyle = function() {
+    if (mode === "ultra") {
+      headMat.color.set(0xffe066);
+      headMat.emissive.set(0xffc400);
+      headMat.emissiveIntensity = 0.5;
+      headMat.metalness = 0.6;
+      bodyMat.color.set(0xd4af37);
+      bodyMat.emissive.set(0x8a6d00);
+      bodyMat.emissiveIntensity = 0.35;
+      bodyMat.metalness = 0.7;
+      appleBody.material.color.set(0xffd700);
+      appleBody.material.emissive.set(0xffa000);
+      butterflies.forEach(b => b.g.visible = true);
+    } else {
+      headMat.color.set(0x4caf50);
+      headMat.emissive.set(0x000000);
+      headMat.emissiveIntensity = 0;
+      headMat.metalness = 0;
+      bodyMat.color.set(0x3d9e46);
+      bodyMat.emissive.set(0x000000);
+      bodyMat.emissiveIntensity = 0;
+      bodyMat.metalness = 0.05;
+      appleBody.material.color.set(0xd32f2f);
+      appleBody.material.emissive.set(0x000000);
+      butterflies.forEach((b, i) => b.g.visible = i < 3);
+    }
+  };
+} catch (err) {
+  // WebGL не завёлся — играем в 2D
+  renderer3d = null;
+  if (mode !== "retro" && mode !== "2d") mode = "2d";
+}
+}
+const USE_3D = HAS_3D && renderer3d !== null;
+
+// ==================== ЕДА ====================
+let food;
+function spawnFood() {
+  if (!snake) return;
+  let f, tries = 0;
+  do {
+    f = { x: Math.floor(Math.random()*W), y: Math.floor(Math.random()*H) };
+    tries++;
+  } while (snake.some(s => s.x === f.x && s.y === f.y) && tries < 400);
+  food = f;
+  if (USE_3D && apple) {
+    const p = toWorld(f);
+    apple.position.set(p.x, 0.35, p.z);
+  }
+}
+
+// ==================== ЛОГИКА ИГРЫ ====================
+function gameStart() {
+  snake = [{ x: 10, y: 10 }];
+  direction = { x: 1, y: 0 };
+  pendingDir = null;
+  score = 0;
+  speed = SPEEDS[speedPref].start;
+  playing = false;
+  paused = false;
+  launching = true;
+  launchStart = performance.now();
+  justWrapped = false;
+
+  if (USE_3D) {
+    apply3dStyle();
+    updateFenceStyle();
+    seedTrail();
+  }
+
+  showScreen(null);
+  playLaunchSound();
+  spawnFood();
+  updateHud();
+}
+
+// оформление забора в зависимости от настройки проигрыша
+function updateFenceStyle() {
+  if (!USE_3D) return;
+  if (deathless) {
+    fenceMat.color.set(0x9d4edd);
+    fenceMat.emissive.set(0x9d4edd);
+  } else {
+    fenceMat.color.set(0x8b5a2b);
+    fenceMat.emissive.set(0x000000);
+    scene3.background.set(0x87ceeb);
+    scene3.fog.color.copy(scene3.background);
+    sunLight.intensity = 1.0;
+    hemiLight.intensity = 0.9;
+  }
+}
+
+function step() {
+  // применяем один поворот из очереди
+  if (pendingDir) {
+    direction = pendingDir;
+    pendingDir = null;
+  }
+
+  let head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
+  let wrapped = false;
+
+  if (deathless) {
+    // Без проигрыша: края поля — порталы, хвост безвреден
+    if (head.x < 0)      { head.x += W; wrapped = true; }
+    else if (head.x >= W){ head.x -= W; wrapped = true; }
+    if (head.y < 0)      { head.y += H; wrapped = true; }
+    else if (head.y >= H){ head.y -= H; wrapped = true; }
+  } else {
+    // столкновение с краем — проигрыш
+    if (head.x < 0 || head.x >= W || head.y < 0 || head.y >= H) {
+      playing = false;
+      stopMusic();
+      playLoseSound();
+      endGame();
+      return;
+    }
+    const hitSelf = snake.some(s => s.x === head.x && s.y === head.y);
+    if (hitSelf) {
+      playing = false;
+      stopMusic();
+      playLoseSound();
+      endGame();
+      return;
+    }
+  }
+
+  snake.unshift(head);
+
+  if (head.x === food.x && head.y === food.y) {
+    score += 10;
+    playTone(mode === "retro" ? 660 : 880, 0.12, mode === "retro" ? "square" : "sine");
+    updateHud();
+    spawnFood();
+    speed = Math.max(SPEEDS[speedPref].min, speed - 3);
+    tutAdvanceOnEat();
+  } else {
+    snake.pop();
+  }
+
+  if (wrapped) {
+    if (USE_3D) seedTrail();
+    justWrapped = true;
+  }
+}
+
+function endGame() {
+  const bestBefore = getBest(); // рекорд запоминаем ДО сохранения
+  saveScore(score);
+  document.getElementById("overTitle").textContent = "GAME OVER";
+  document.getElementById("finalScore").textContent = "Твой счёт: " + score;
+  document.getElementById("overBest").textContent =
+    (score > bestBefore ? "🎉 НОВЫЙ РЕКОРД!" : "Рекорд: " + bestBefore + " очков");
+  showScreen("over");
+  tutBar.style.display = "none";
+  tutorial = false;
+}
+
+function togglePause() {
+  if (!playing && !paused) return;
+  if (paused) {
+    paused = false; playing = true;
+    lastStep = performance.now();
+    showScreen(null);
+    startMusic();
+    playTone(600, 0.08);
+  } else {
+    paused = true; playing = false;
+    stopMusic();
+    showScreen("pause");
+    playTone(400, 0.08);
+  }
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else if (document.exitFullscreen) {
+    document.exitFullscreen();
+  }
+}
+
+// Автопауза при сворачивании вкладки
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && playing && !paused) togglePause();
+});
+
+// ==================== ЕДИНАЯ ФУНКЦИЯ ПОВОРОТА ====================
+// Ей пользуются и клавиатура, и экранные кнопки — правила одни и те же
+function requestTurn(dir) {
+  if (!playing) return;
+  const base = pendingDir || direction;
+  if (dir.x === -base.x && dir.y === -base.y) return; // разворот назад запрещён
+  if (dir.x === base.x && dir.y === base.y) return;   // то же направление
+  pendingDir = dir;
+  tutAdvanceOnTurn();
+}
+
+const DIRS = {
+  up:    { x: 0, y: -1 },
+  down:  { x: 0, y: 1 },
+  left:  { x: -1, y: 0 },
+  right: { x: 1, y: 0 }
+};
+
+// --- Клавиатура ---
+document.addEventListener("keydown", e => {
+  if (e.code === "KeyF") { e.preventDefault(); toggleFullscreen(); return; }
+  if (e.code === "KeyP" || e.code === "Space" || e.code === "Escape") {
+    e.preventDefault();
+    togglePause();
+    if (tutorial && tutIndex === 3) tutNext();
+    return;
+  }
+  let dir = null;
+  if (e.code === "ArrowUp"    || e.code === "KeyW") dir = DIRS.up;
+  if (e.code === "ArrowDown"  || e.code === "KeyS") dir = DIRS.down;
+  if (e.code === "ArrowLeft"  || e.code === "KeyA") dir = DIRS.left;
+  if (e.code === "ArrowRight" || e.code === "KeyD") dir = DIRS.right;
+  if (!dir) return;
+  e.preventDefault();
+  requestTurn(dir);
+});
+
+// --- Экранные кнопки: мышкой или пальцем ---
+document.querySelectorAll(".dpadBtn[data-dir]").forEach(btn => {
+  const fire = e => {
+    e.preventDefault();
+    requestTurn(DIRS[btn.dataset.dir]);
+  };
+  btn.addEventListener("pointerdown", fire);
+  btn.addEventListener("click", e => e.preventDefault());
+});
+document.getElementById("dpadPause").addEventListener("pointerdown", e => {
+  e.preventDefault();
+  togglePause();
+  if (tutorial && tutIndex === 3) tutNext();
+});
+
+// ==================== 2D-РИСОВАНИЕ ====================
+function ensure2dCanvas() {
+  if (cv2) return;
+  cv2 = document.createElement("canvas");
+  cv2.width = innerWidth; cv2.height = innerHeight;
+  cv2.style.cssText = "position:fixed;inset:0;z-index:1";
+  document.body.appendChild(cv2);
+  ctx2 = cv2.getContext("2d");
+  grassSpots = [];
+  for (let i = 0; i < 400; i++)
+    grassSpots.push({ x: Math.random()*innerWidth, y: Math.random()*innerHeight,
+      c: ["#3f8a34","#57ad48","#63b855","#448a3a","#6fc061"][Math.floor(Math.random()*5)] });
+}
+
+function draw2d(now) {
+  ensure2dCanvas();
+  const cw = ctx2.canvas.width, ch = ctx2.canvas.height;
+  const CELL = Math.floor(Math.min(cw, ch) / 26);
+  const ox = (cw - W*CELL)/2, oy = (ch - H*CELL)/2;
+
+  if (mode === "retro") {
+    // ===== РЕТРО 1.0 =====
+    ctx2.fillStyle = "#001100";
+    ctx2.fillRect(0, 0, cw, ch);
+
+    ctx2.strokeStyle = "rgba(57,255,20,0.15)";
+    ctx2.lineWidth = 1;
+    for (let i = 0; i <= W; i++) {
+      ctx2.beginPath();
+      ctx2.moveTo(ox + i*CELL, oy);
+      ctx2.lineTo(ox + i*CELL, oy + H*CELL);
+      ctx2.stroke();
+    }
+    for (let j = 0; j <= H; j++) {
+      ctx2.beginPath();
+      ctx2.moveTo(ox, oy + j*CELL);
+      ctx2.lineTo(ox + W*CELL, oy + j*CELL);
+      ctx2.stroke();
+    }
+
+    ctx2.strokeStyle = deathless ? "#9d4edd" : "#39ff14";
+    ctx2.lineWidth = 4;
+    if (deathless) {
+      ctx2.shadowColor = "#9d4edd";
+      ctx2.shadowBlur = 10 + Math.sin(now/300) * 5;
+    }
+    ctx2.strokeRect(ox, oy, W*CELL, H*CELL);
+    ctx2.shadowBlur = 0;
+
+    if (Math.floor(now / 300) % 2 === 0) {
+      ctx2.fillStyle = "#ff2222";
+      ctx2.fillRect(ox + food.x*CELL + 4, oy + food.y*CELL + 4, CELL - 8, CELL - 8);
+    }
+
+    snake.forEach((s, i) => {
+      ctx2.fillStyle = i === 0 ? "#ccff66" : "#39ff14";
+      ctx2.fillRect(ox + s.x*CELL + 2, oy + s.y*CELL + 2, CELL - 4, CELL - 4);
+    });
+
+    ctx2.fillStyle = "rgba(57,255,20,0.25)";
+    ctx2.font = "14px monospace";
+    ctx2.textAlign = "center";
+    ctx2.fillText("SNAKE v1.0", cw / 2, 40);
+    return;
+  }
+
+  // ===== Обычный 2D: живой плоский мир =====
+  const g = ctx2.createLinearGradient(0, 0, 0, ch);
+  g.addColorStop(0, "#87ceeb");
+  g.addColorStop(0.4, "#6fc061");
+  g.addColorStop(1, "#3f8a34");
+  ctx2.fillStyle = g;
+  ctx2.fillRect(0, 0, cw, ch);
+  grassSpots.forEach(s => {
+    ctx2.fillStyle = s.c;
+    ctx2.fillRect(s.x, s.y, 4, 2);
+  });
+
+  // анимация запуска: поле плавно проявляется
+  ctx2.save();
+  if (launching) {
+    ctx2.globalAlpha = 0.15 + 0.85 * Math.min((now - launchStart) / LAUNCH_TIME, 1);
+  }
+
+  if (deathless) {
+    ctx2.strokeStyle = "#9d4edd";
+    ctx2.shadowColor = "#9d4edd";
+    ctx2.shadowBlur = 12 + Math.sin(now/300) * 6;
+  } else {
+    ctx2.strokeStyle = "#8b5a2b";
+  }
+  ctx2.lineWidth = 6;
+  ctx2.strokeRect(ox, oy, W*CELL, H*CELL);
+  ctx2.shadowBlur = 0;
+
+  const isGold = (mode === "ultra");
+  const pulse = 1 + Math.sin(now/300) * 0.15;
+  ctx2.fillStyle = isGold ? "#ffd700" : "#d32f2f";
+  ctx2.beginPath();
+  ctx2.arc(ox + (food.x+0.5)*CELL, oy + (food.y+0.5)*CELL, CELL*0.32*pulse, 0, Math.PI*2);
+  ctx2.fill();
+  ctx2.fillStyle = "#2e7d32";
+  ctx2.fillRect(ox + (food.x+0.5)*CELL - 2, oy + (food.y+0.5)*CELL - CELL*0.45, 4, 8);
+
+  snake.forEach((s, i) => {
+    const wave = Math.sin(i*0.8 - now*0.006) * CELL*0.12;
+    const x = ox + (s.x+0.5)*CELL + wave*direction.y;
+    const y = oy + (s.y+0.5)*CELL - wave*direction.x;
+    ctx2.fillStyle = isGold
+      ? (i === 0 ? "#fff0a0" : "#d4af37")
+      : (i === 0 ? "#7bed9f" : "#3d9e46");
+    ctx2.beginPath();
+    ctx2.arc(x, y, CELL*0.4, 0, Math.PI*2);
+    ctx2.fill();
+    if (i === 0) {
+      ctx2.fillStyle = "#ffd54f";
+      ctx2.beginPath();
+      ctx2.arc(x + direction.y*CELL*0.25 - direction.x*CELL*0.12,
+               y + direction.x*CELL*0.25 + direction.y*CELL*0.12, CELL*0.09, 0, Math.PI*2);
+      ctx2.fill();
+      ctx2.beginPath();
+      ctx2.arc(x + direction.y*CELL*0.25 + direction.x*CELL*0.12,
+               y + direction.x*CELL*0.25 - direction.y*CELL*0.12, CELL*0.09, 0, Math.PI*2);
+      ctx2.fill();
+    }
+  });
+
+  ctx2.fillStyle = "rgba(255,255,255,0.85)";
+  for (let k = 0; k < 3; k++) {
+    const cx = ((0.1 + k*0.25 + (now/20000 + k) % 1 * 0.3) % 1) * cw;
+    ctx2.beginPath();
+    ctx2.arc(cx, ch*0.1, 30, 0, Math.PI*2);
+    ctx2.arc(cx + 28, ch*0.1 + 5, 24, 0, Math.PI*2);
+    ctx2.fill();
+  }
+
+  ctx2.restore();
+}
+
+// ==================== ГЛАВНЫЙ ЦИКЛ АНИМАЦИИ ====================
+let targetRotY = 0;
+let dayColor = null, nightColor = null;
+if (USE_3D) {
+  dayColor = new THREE.Color(0x87ceeb);
+  nightColor = new THREE.Color(0x0a1033);
+}
+
+function onResize() {
+  if (USE_3D) {
+    camera3.aspect = innerWidth / innerHeight;
+    camera3.updateProjectionMatrix();
+    renderer3d.setSize(innerWidth, innerHeight);
+  }
+  if (cv2) { cv2.width = innerWidth; cv2.height = innerHeight; }
+}
+addEventListener("resize", onResize);
+document.addEventListener("fullscreenchange", onResize);
+
+function animate(now) {
+  requestAnimationFrame(animate);
+
+  // ---------- 2D / РЕТРО ----------
+  if (!USE_3D || mode === "retro" || mode === "2d") {
+    if (launching) {
+      if (now - launchStart >= LAUNCH_TIME) {
+        launching = false;
+        playing = true;
+        lastStep = now;
+        startMusic();
+        updateDpadVisibility();
+      }
+    }
+    if (playing && now - lastStep >= speed) { lastStep = now; step(); }
+    draw2d(now);
+    return;
+  }
+
+  // ---------- 3D / 4D / 2.0 ----------
+  if (launching) {
+    const lt = Math.min((now - launchStart) / LAUNCH_TIME, 1);
+    const ease = 1 - Math.pow(1 - lt, 3);
+    const start = toWorld(snake[0]);
+    camera3.position.set(start.x, THREE.MathUtils.lerp(45, 16, ease),
+                         THREE.MathUtils.lerp(start.z + 40, start.z + 5, ease));
+    camera3.lookAt(start.x, 0, start.z);
+    renderer3d.render(scene3, camera3);
+    if (lt >= 1) {
+      launching = false;
+      playing = true;
+      lastStep = now;
+      startMusic();
+      updateDpadVisibility();
+    }
+    return;
+  }
+
+  if (playing && now - lastStep >= speed) { lastStep = now; step(); }
+
+  // порталы светятся при выключенном проигрыше
+  if (deathless) {
+    fenceMat.emissiveIntensity = 0.5 + 0.3 * Math.sin(now / 300);
+  }
+
+  // 4D и 2.0: время идёт — день сменяется ночью
+  if (mode === "4d" || mode === "ultra") {
+    const k = 0.5 - 0.5 * Math.cos((now / 30000) * Math.PI * 2);
+    scene3.background.lerpColors(nightColor, dayColor, k);
+    scene3.fog.color.copy(scene3.background);
+    sunLight.intensity = 0.35 + 0.75 * k;
+    hemiLight.intensity = 0.5 + 0.4 * k;
+  }
+
+  const t = playing ? Math.min((now - lastStep) / speed, 1) : 0;
+  const prev0 = snake[1] || snake[0];
+  const headWorld = new THREE.Vector3(
+    THREE.MathUtils.lerp(prev0.x, snake[0].x, t) - W/2 + 0.5,
+    0.3,
+    THREE.MathUtils.lerp(prev0.y, snake[0].y, t) - H/2 + 0.5
+  );
+
+  if (playing && !justWrapped &&
+      (trail.length === 0 || headWorld.distanceTo(trail[0]) > 0.04)) {
+    trail.unshift(headWorld.clone());
+  }
+  justWrapped = false;
+  trimTrail(Math.max(1.6, snake.length * 1.0));
+
+  if (trail.length && headGroup) {
+    headGroup.position.copy(trail[0]);
+    const look = trail[Math.min(2, trail.length - 1)];
+    const wantRot = Math.atan2(-(trail[0].x - look.x), -(trail[0].z - look.z));
+    let d = wantRot - targetRotY;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    const rotSmooth = 1 - Math.pow(0.85, (now - (animate.lastNow || now)) / 16.7);
+    targetRotY += d * Math.min(rotSmooth, 0.5);
+    headGroup.rotation.y = targetRotY;
+  }
+  animate.lastNow = now;
+
+  tongue.visible = (now % 2200) < 300;
+  updateBody3d(now, playing);
+  updateSparkles(now, playing);
+
+  apple.rotation.y += 0.04;
+  apple.position.y = 0.35 + Math.sin(now / 300) * 0.05;
+
+  clouds.forEach((c, i) => {
+    c.position.x += 0.004 * (i % 2 ? 1 : -1);
+    if (c.position.x > 30) c.position.x = -30;
+    if (c.position.x < -30) c.position.x = 30;
+  });
+  butterflies.forEach(b => {
+    if (!b.g.visible) return;
+    b.a += b.sp * 0.01;
+    b.g.position.set(Math.cos(b.a)*b.r, b.h + Math.sin(now/500)*0.3, Math.sin(b.a)*b.r);
+    b.g.rotation.y = -b.a;
+    const flap = Math.sin(now * 0.02) * 0.9;
+    b.w1.rotation.y = flap;
+    b.w2.rotation.y = -flap;
+  });
+
+  const hx = headGroup.position.x, hz = headGroup.position.z;
+  camera3.position.lerp(new THREE.Vector3(hx, 16, hz + 5), 0.05);
+  camera3.lookAt(hx, 0, hz - 1);
+
+  renderer3d.render(scene3, camera3);
+}
+
+// ==================== КНОПКИ МЕНЮ ====================
+document.getElementById("btnPlay").addEventListener("click", () => {
+  tutorial = false;
+  tutBar.style.display = "none";
+  gameStart();
+});
+document.getElementById("btnTutorial").addEventListener("click", startTutorial);
+document.getElementById("btnControls").addEventListener("click", () => showScreen("controls"));
+document.getElementById("btnSettings").addEventListener("click", () => {
+  updateSettingsUI();
+  showScreen("settings");
+});
+document.getElementById("btnBack1").addEventListener("click", () => showScreen("menu"));
+document.getElementById("btnBack2").addEventListener("click", () => showScreen("menu"));
+document.getElementById("btnResume").addEventListener("click", togglePause);
+document.getElementById("btnToMenu").addEventListener("click", () => {
+  paused = false; playing = false;
+  stopMusic();
+  updateHud();
+  showScreen("menu");
+});
+document.getElementById("btnAgain").addEventListener("click", () => {
+  tutorial = false; tutBar.style.display = "none";
+  gameStart();
+});
+document.getElementById("btnToMenu2").addEventListener("click", () => {
+  stopMusic();
+  updateHud();
+  showScreen("menu");
+});
+document.getElementById("pauseBtn").addEventListener("click", togglePause);
+document.getElementById("fullscreenBtn").addEventListener("click", toggleFullscreen);
+
+document.querySelectorAll(".modeBtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    setMode(btn.dataset.mode);
+    playTone(700, 0.08);
+  });
+});
+
+document.querySelectorAll(".speedBtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    speedPref = btn.dataset.speed;
+    store.set("snakeSpeed", speedPref);
+    updateSettingsUI();
+    playTone(700, 0.08);
+  });
+});
+
+// переключатель проигрыша
+document.getElementById("btnDeaths").addEventListener("click", () => {
+  deathless = !deathless;
+  store.set("snakeDeathless", deathless ? "on" : "off");
+  updateSettingsUI();
+  updateFenceStyle();
+  playTone(700, 0.08);
+});
+
+function updateSettingsUI() {
+  document.querySelectorAll(".speedBtn").forEach(b =>
+    b.classList.toggle("active", b.dataset.speed === speedPref));
+  document.getElementById("btnSound").textContent =
+    soundOn ? "🔊 ЗВУК ВКЛЮЧЁН" : "🔇 ЗВУК ВЫКЛЮЧЕН";
+  document.getElementById("btnDeaths").textContent =
+    deathless ? "😇 ПРОИГРЫШ ВЫКЛЮЧЕН" : "💀 ПРОИГРЫШ ВКЛЮЧЁН";
+}
+
+document.getElementById("btnSound").addEventListener("click", () => {
+  soundOn = !soundOn;
+  store.set("snakeSound", soundOn ? "on" : "off");
+  updateSettingsUI();
+  if (soundOn) { ensureAudio(); playTone(700, 0.1); }
+  else stopMusic();
+});
+
+// ==================== СТАРТ ====================
+snake = [{ x: 10, y: 10 }];
+direction = { x: 1, y: 0 };
+score = 0;
+speed = SPEEDS[speedPref].start;
+if (USE_3D) { apply3dStyle(); updateFenceStyle(); seedTrail(); }
+spawnFood();
+
+updateModeUI();
+showHistory();
+updateHud();
+showScreen("menu");
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
