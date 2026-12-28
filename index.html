@@ -95,7 +95,7 @@ body.shake{animation:shake .45s}
 
   <div class="screen" id="scr-name">
     <h2 id="nameTitle">КАК ТЕБЯ ЗОВУТ?</h2>
-    <p id="nameSub">Введи своё имя — оно попадёт в таблицу игроков</p>
+    <p id="nameSub">Введи своё имя — оно попадёт в твои достижения</p>
     <input class="nameInput" id="newName" maxlength="24" placeholder="Имя Фамилия">
     <div id="nameErr"></div>
     <div class="nameRules">
@@ -118,7 +118,7 @@ body.shake{animation:shake .45s}
     <button class="btn" id="btnTutorial">🎓 ОБУЧЕНИЕ</button>
     <button class="btn" id="btnControls">🎮 УПРАВЛЕНИЕ</button>
     <button class="btn" id="btnSettings">⚙ НАСТРОЙКИ</button>
-    <button class="btn" id="btnBoard">🏆 ТАБЛИЦА ИГРОКОВ</button>
+    <button class="btn" id="btnBoard">🏅 МОИ ДОСТИЖЕНИЯ</button>
     <p style="margin-top:10px">Выбор режима:</p>
     <div class="modes">
       <button class="btn modeBtn retroBtn" data-mode="retro">🕹 1.0</button>
@@ -153,7 +153,7 @@ body.shake{animation:shake .45s}
     <p>🍎🍎🍎 босс-яблоко: коснись 3 раза за 10 секунд — +80</p>
     <p>🎯 УРОВНИ 1–1000: пройти уровень N = набрать N × 10 очков</p>
     <p>Прошёл уровень — открывается следующий. Уровень 1000 — ПОБЕДА!</p>
-    <p>Результат идёт в общий рейтинг всех игроков на сервере: имя, очки, уровень, флаг.</p>
+    <p>Прошёл уровень — достижение сохраняется: имя и флаг страны, очки, уровень.</p>
     <p>📅 Ежедневный вызов: каждый день новый уровень!</p>
     <p>Камней всего 2, далеко от старта. Яблоко в камень не попадает.</p>
     <button class="btn" id="btnBack1">← НАЗАД</button>
@@ -192,14 +192,14 @@ body.shake{animation:shake .45s}
   </div>
 
   <div class="screen" id="scr-board">
-    <h2>🏆 ТАБЛИЦА ИГРОКОВ</h2>
+    <h2>🏅 МОИ ДОСТИЖЕНИЯ</h2>
     <table class="boardTable" id="boardTable"></table>
     <h2>📜 ИСТОРИЯ ИГР</h2>
     <table class="boardTable" id="histTable"></table>
     <h2>🏅 НАГРАДЫ</h2>
     <ul class="achList" id="achList"></ul>
-    <small>Рейтинг общий: его хранит сервер, поэтому видны все игроки —
-    с компьютера и телефона, с именами, очками, уровнями и флагами стран.</small>
+    <small>Твои достижения хранятся на этом устройстве навсегда:
+    имя и флаг страны, очки и уровень.</small>
     <button class="btn" id="btnBack3" style="margin-top:12px">← НАЗАД</button>
   </div>
 
@@ -215,7 +215,7 @@ body.shake{animation:shake .45s}
     <p id="overTotal"></p>
     <p id="overBest"></p>
     <button class="btn" id="btnAgain">🔁 ИГРАТЬ СНОВА</button>
-    <button class="btn" id="btnBoardFromOver">🏆 ТАБЛИЦА</button>
+    <button class="btn" id="btnBoardFromOver">🏅 МОИ ДОСТИЖЕНИЯ</button>
     <button class="btn" id="btnToMenu2">🏠 ГЛАВНАЯ СТРАНИЦА</button>
   </div>
 
@@ -230,7 +230,7 @@ body.shake{animation:shake .45s}
   <div class="screen" id="scr-final">
     <h2 id="finalTitle">🏆 ТЫ УСПЕШНО ЗАВЕРШИЛ ИГРУ! ПОЗДРАВЛЯЕМ!</h2>
     <p id="finalInfo" style="font-size:18px"></p>
-    <h2>ТАБЛИЦА ИГРОКОВ</h2>
+    <h2>МОИ ДОСТИЖЕНИЯ</h2>
     <table class="boardTable" id="finalBoardTable"></table>
     <button class="btn" id="btnFinalMenu">🏠 ГЛАВНАЯ СТРАНИЦА</button>
   </div>
@@ -346,12 +346,9 @@ function flashMessage(html){tutBar.innerHTML=html;tutBar.style.display="block";
   clearTimeout(flashMessage.t);
   flashMessage.t=setTimeout(()=>{if(!tutorial)tutBar.style.display="none"},2600)}
 
-// ---------- Сервер рейтинга: https://snake-nature.onrender.com ----------
-const SERVER_URL="https://snake-nature.onrender.com";
-const SERVER=(typeof location!=="undefined"&&location.protocol.startsWith("http"))?location.origin:SERVER_URL;
-
-// ---------- Рейтинг: имя, очки, уровень, код страны ----------
+// ---------- Мои достижения: имя и геопозиция, очки, уровень ----------
 function getBoard(){try{return JSON.parse(store.get("snakeBoard","[]"))}catch(e){return[]}}
+// Достижение сохраняется на устройстве навсегда: очки, уровень и флаг не стираются
 function saveToBoard(score,level){
   const name=(playerName||"Аноним").slice(0,24);
   const entry={name,score,level:level||1,cc:myCC||""};
@@ -360,17 +357,12 @@ function saveToBoard(score,level){
     existing.level=Math.max(existing.level||1,level||1);if(entry.cc)existing.cc=entry.cc}
   else board.push({name,score,level:level||1,cc:entry.cc,d:todaySeed()});
   board.sort((a,b)=>b.score-a.score);
-  store.set("snakeBoard",JSON.stringify(board.slice(0,50)));
-  try{fetch(SERVER+"/api/leaderboard",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify(entry)}).catch(()=>{})}catch(e){}}
-function getRank(s){return getBoard().filter(r=>r.score>s).length+1}
-function boardToHtml(board,myScore){
-  let html="<tr><th>№</th><th>ИГРОК</th><th>ОЧКИ</th><th>УРОВЕНЬ</th></tr>";
-  if(!board.length)html+="<tr><td colspan='4'>Пока пусто — пройди уровень!</td></tr>";
-  board.forEach((row,i)=>{
-    const isMe=myScore!==undefined&&row.score===myScore&&row.name===(playerName||"Аноним");
-    const style=isMe?" style='color:#ffd700;font-weight:bold'":"";
-    html+="<tr"+style+"><td>"+(i+1)+"</td><td>"+flagImgHtml(row.cc)+" "+row.name+
+  store.set("snakeBoard",JSON.stringify(board.slice(0,50)))}
+function boardToHtml(entries){
+  let html="<tr><th>ВАШЕ ИМЯ И ГЕОПОЗИЦИЯ</th><th>ОЧКИ</th><th>УРОВЕНЬ</th></tr>";
+  if(!entries.length)html+="<tr><td colspan='3'>Пока пусто — пройди уровень!</td></tr>";
+  entries.forEach(row=>{
+    html+="<tr><td>"+flagImgHtml(row.cc)+" "+row.name+
       "</td><td>"+row.score+"</td><td>"+(row.level||1)+"</td></tr>"});
   return html}
 function getHistory(){try{return JSON.parse(store.get("snakeHistory","[]"))}catch(e){return[]}}
@@ -384,16 +376,16 @@ function renderHistory(){const t=document.getElementById("histTable"),h=getHisto
   h.forEach(r=>{html+="<tr><td>"+r.d+"</td><td>"+r.t+"</td><td>"+r.s+"</td></tr>"});
   t.innerHTML=html}
 function renderBoard(){
-  document.getElementById("boardTable").innerHTML=boardToHtml(getBoard());
+  // МОИ ДОСТИЖЕНИЯ: только мои записи из памяти устройства
+  const mine=getBoard().filter(r=>r.name===(playerName||"Аноним"));
+  document.getElementById("boardTable").innerHTML=boardToHtml(mine);
   renderHistory();
   const ach=getAch();
   document.getElementById("achList").innerHTML=ACH_LIST.map(a=>
-    "<li class='"+(ach.includes(a.id)?"done":"")+"'>"+(ach.includes(a.id)?"✅ ":"⬜ ")+a.label+"</li>").join("");
-  // затем подтягиваем рейтинг ВСЕХ игроков с сервера
-  try{fetch(SERVER+"/api/leaderboard").then(r=>r.json()).then(j=>{
-    if(j&&j.board&&j.board.length)
-      document.getElementById("boardTable").innerHTML=boardToHtml(j.board)}).catch(()=>{})}catch(e){}}
-function renderFinalBoard(s){document.getElementById("finalBoardTable").innerHTML=boardToHtml(getBoard(),s)}
+    "<li class='"+(ach.includes(a.id)?"done":"")+"'>"+(ach.includes(a.id)?"✅ ":"⬜ ")+a.label+"</li>").join("")}
+function renderFinalBoard(){
+  const mine=getBoard().filter(r=>r.name===(playerName||"Аноним"));
+  document.getElementById("finalBoardTable").innerHTML=boardToHtml(mine)}
 
 // ---------- Экран уровней: круги 1–1000 ----------
 function buildLevelGrid(){const grid=document.getElementById("lvlGrid");
@@ -804,6 +796,7 @@ function maybeSpawnBoss(now){if(bossSpawned||boss||score<100)return;
   flashMessage("🍎 <b>БОСС-ЯБЛОКО!</b> Коснись 3 раза за 10 секунд");
   playTone(196,.4,"sawtooth",.1)}
 function removeBoss(){boss=null;if(USE_3D)bossMesh.visible=false}
+// Камней всего ДВА, далеко от старта и друг от друга
 function generateObstacles(rng){obstacles=[];
   if(!rocksOn&&!dailyRun)return;
   const rand=rng||Math.random;let t=0;
@@ -918,27 +911,25 @@ function step(){const now=performance.now();
     const k=.5-.5*Math.cos((now/30000)*Math.PI*2);
     if(k<.2)nightFlag=true;else if(nightFlag)unlockAch("night")}}
 
+// Уровень пройден: достижение сохраняется навсегда, открываем следующий
 function levelCompleteGame(){
   playing=false;stopMusic();
   document.body.classList.add("shake");
   setTimeout(()=>document.body.classList.remove("shake"),500);
   saveScore(score);saveHistoryEntry(score);addTotal();
   if(playerName)saveToBoard(score,activeLevel);
-  if(activeLevel>=MAX_LEVEL){
+  if(activeLevel>=MAX_LEVEL){ // 1000 уровень — финал игры!
     unlockAch("victory");
-    const rank=getRank(score);
     document.getElementById("finalInfo").innerHTML=
-      "Уровень "+MAX_LEVEL+" пройден! Очки: "+score+
-      ". Твоё место: "+rank+" "+flagImgHtml(myCC);
-    renderFinalBoard(score);showScreen("final");playFinalFanfare();return}
+      "Уровень "+MAX_LEVEL+" пройден! Очки: "+score+" "+flagImgHtml(myCC);
+    renderFinalBoard();showScreen("final");playFinalFanfare();return}
   if(activeLevel+1>unlockedLevel){
     unlockedLevel=Math.min(MAX_LEVEL,activeLevel+1);
     store.set("snakeUnlockedLevel",String(unlockedLevel))}
-  const rank=getRank(score);
   document.getElementById("levelDoneInfo").textContent=
     "Уровень "+activeLevel+" пройден! Очки: "+score;
   document.getElementById("levelDonePlace").innerHTML=
-    "В рейтинге: место "+rank+" "+flagImgHtml(myCC)+" • Уровень "+activeLevel;
+    "Достижение сохранено: очки "+score+" • Уровень "+activeLevel+" "+flagImgHtml(myCC);
   showScreen("level");playLevelFanfare()}
 
 function addTotal(){totalScore+=score;store.set("snakeTotalScore",String(totalScore))}
@@ -974,6 +965,7 @@ function requestTurn(dir){if(!playing)return;
   if(dir.x===base.x&&dir.y===base.y)return;
   pendingDir=dir;tutAdvanceOnTurn()}
 const DIRS={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
+// Клавиатура не мешает вводу имени
 document.addEventListener("keydown",e=>{
   const tag=((e.target&&e.target.tagName)||"").toLowerCase();
   if(tag==="input"||tag==="textarea")return;
@@ -1057,6 +1049,7 @@ function draw2d(now){ensure2dCanvas();
   ctx2.fillStyle="#6d6d6d";
   obstacles.forEach(o=>{ctx2.beginPath();
     ctx2.arc(ox+(o.x+.5)*CELL,oy+(o.y+.5)*CELL,CELL*.38,0,Math.PI*2);ctx2.fill()});
+  // тающий след за хвостом
   const tail=snake[snake.length-1];
   trail2d.push({x:ox+(tail.x+.5)*CELL,y:oy+(tail.y+.5)*CELL,t:now});
   trail2d=trail2d.filter(p=>now-p.t<700);
@@ -1207,7 +1200,7 @@ document.getElementById("btnRename").addEventListener("click",()=>{
   renaming=true;
   document.getElementById("nameTitle").textContent="ИЗМЕНИТЬ ИМЯ";
   document.getElementById("nameSub").textContent=
-    "Новое имя заменит старое в будущих забегах. Очки и таблица не сбросятся";
+    "Новое имя заменит старое в будущих забегах. Очки и достижения не сбросятся";
   document.getElementById("btnNameSave").textContent="💾 СОХРАНИТЬ ИМЯ";
   document.getElementById("newName").value=playerName;showScreen("name")});
 document.querySelectorAll(".modeBtn").forEach(btn=>{
