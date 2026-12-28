@@ -267,8 +267,6 @@ const MAX_LEVEL=1000;
 function levelTargetOf(l){return l*10} // уровень N = N яблок по 10 очков
 
 // ---------- Геолокация: код страны, флаг рисуем КАРТИНКОЙ ----------
-// Старые айфоны показывают флаг-эмодзи как «BY», поэтому код страны (cc)
-// превращается в картинку с flagcdn.com — работает на всех устройствах.
 let myCC=(store.get("snakeCC","")||"").toLowerCase();
 let myFlag=store.get("snakeFlag","")||"";
 function ccFromFlagEmoji(f){if(!f||f.length<2)return"";const A=0x1F1E6;let cc="";
@@ -280,15 +278,26 @@ function flagImgHtml(cc){
   if(cc&&/^[a-z]{2}$/.test(cc))
     return "<img class='flagImg' alt='"+cc.toUpperCase()+"' src='https://flagcdn.com/w20/"+cc+".png'>";
   return "🌍"}
+// Флаг страны: сначала геолокация, если не дали — по IP-адресу.
+// Способ по IP работает и на itch.io внутри рамки.
 function requestGeoFlag(){
-  if(myCC||!navigator.geolocation||!navigator.geolocation.getCurrentPosition)return;
-  try{navigator.geolocation.getCurrentPosition(pos=>{
-    fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat="+
-      pos.coords.latitude+"&lon="+pos.coords.longitude+"&zoom=3&accept-language=ru")
-      .then(r=>r.json()).then(j=>{
-        const cc=j&&j.address&&j.address.country_code;
-        if(cc&&/^[a-z]{2}$/i.test(cc)){myCC=cc.toLowerCase();store.set("snakeCC",myCC)}
-      }).catch(()=>{})},()=>{},{timeout:8000,maximumAge:600000})}catch(e){}}
+  if(myCC)return;
+  const useGeo=navigator.geolocation&&navigator.geolocation.getCurrentPosition;
+  if(useGeo){
+    try{navigator.geolocation.getCurrentPosition(pos=>{
+      fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat="+
+        pos.coords.latitude+"&lon="+pos.coords.longitude+"&zoom=3&accept-language=ru")
+        .then(r=>r.json()).then(j=>{
+          const cc=j&&j.address&&j.address.country_code;
+          if(cc&&/^[a-z]{2}$/i.test(cc)){myCC=cc.toLowerCase();store.set("snakeCC",myCC)}
+        }).catch(()=>{flagByIp()})
+    },()=>flagByIp(),{timeout:8000,maximumAge:600000})}catch(e){flagByIp()}
+  }else flagByIp()}
+function flagByIp(){if(myCC)return;
+  try{fetch("https://ipapi.co/json/").then(r=>r.json()).then(j=>{
+    const cc=j&&j.country_code;
+    if(cc&&/^[a-z]{2}$/i.test(cc)){myCC=cc.toLowerCase();store.set("snakeCC",myCC)}
+  }).catch(()=>{})}catch(e){}}
 
 const SKIN_UNLOCK={classic:0,rainbow:100,snow:200,gold:300};
 const SKIN_LABEL={classic:"Классика",rainbow:"Радуга",snow:"Снежная",gold:"Золотая"};
@@ -337,8 +346,7 @@ function flashMessage(html){tutBar.innerHTML=html;tutBar.style.display="block";
   clearTimeout(flashMessage.t);
   flashMessage.t=setTimeout(()=>{if(!tutorial)tutBar.style.display="none"},2600)}
 
-// ---------- Сервер рейтинга ----------
-// Если открыл игру НЕ с адреса сервера — впиши сюда адрес сервера:
+// ---------- Сервер рейтинга: https://snake-nature.onrender.com ----------
 const SERVER_URL="https://snake-nature.onrender.com";
 const SERVER=(typeof location!=="undefined"&&location.protocol.startsWith("http"))?location.origin:SERVER_URL;
 
@@ -519,8 +527,6 @@ let bonus=null,bonusMesh=null,nextBonusAt=0,boss=null,bossMesh=null;
 let frozenUntil=0,ghostUntil=0,magnetUntil=0,bossSpawned=false,obstacles=[],nightFlag=false;
 
 // ==================== ИМЯ ИГРОКА ====================
-// Буквы ЛЮБОГО языка (\p{L}), цифры, пробелы, дефис, апостроф (для белорусского).
-// Знаки и эмодзи запрещены; пробел/дефис/апостроф не на краях имени.
 let LETTER_RE=null,MARK_RE=null;
 try{LETTER_RE=new RegExp("\\p{L}","u");MARK_RE=new RegExp("\\p{M}","u")}catch(e){}
 function isLetterChar(ch){
@@ -572,7 +578,6 @@ try{
   sunLight.castShadow=true;sunLight.shadow.mapSize.set(2048,2048);
   sunLight.shadow.camera.left=-20;sunLight.shadow.camera.right=20;
   sunLight.shadow.camera.top=20;sunLight.shadow.camera.bottom=-20;scene3.add(sunLight);
-  // Палитры: зима белая, лето зелёное, дождь тёмный
   const PAL_SNOW=["#f7fafc","#eef3f8","#e4ebf3","#ffffff","#dfe7ef"];
   const PAL_GRASS=["#4c9a3f","#3f8a34","#57ad48","#63b855","#448a3a","#6fc061"];
   const PAL_WET=["#3a7a30","#31692a","#458a38","#4f9a40","#2c5c26","#57a349"];
@@ -765,7 +770,6 @@ function cellFree(c){
   if(bonus&&bonus.x===c.x&&bonus.y===c.y)return false;
   if(boss&&boss.x===c.x&&boss.y===c.y)return false;
   return true}
-// еда, бонусы и босс никогда не попадают в камень
 function spawnFood(){if(!snake)return;let f,t=0;
   do{f=randCell();t++}while(!cellFree(f)&&t<400);
   food=f;
@@ -800,7 +804,6 @@ function maybeSpawnBoss(now){if(bossSpawned||boss||score<100)return;
   flashMessage("🍎 <b>БОСС-ЯБЛОКО!</b> Коснись 3 раза за 10 секунд");
   playTone(196,.4,"sawtooth",.1)}
 function removeBoss(){boss=null;if(USE_3D)bossMesh.visible=false}
-// Камней всего ДВА, далеко от старта и друг от друга
 function generateObstacles(rng){obstacles=[];
   if(!rocksOn&&!dailyRun)return;
   const rand=rng||Math.random;let t=0;
@@ -863,7 +866,6 @@ function step(){const now=performance.now();
     if(obstacles.some(o=>o.x===head.x&&o.y===head.y))return die();
     if(ghostUntil<=now&&snake.some(s=>s.x===head.x&&s.y===head.y))return die()}
   snake.unshift(head);
-  // яблоко: +10
   if(head.x===food.x&&head.y===food.y){
     score+=10;playEatNote();updateHud();applyLevel();spawnFood();
     speed=Math.max(SPEEDS[speedPref].min,speed-3);
@@ -876,7 +878,6 @@ function step(){const now=performance.now();
     if(snake.length>=50)unlockAch("snake50");
     maybeSpawnBoss(now);tutAdvanceOnEat();
     if(score>=levelTarget)return levelCompleteGame()}
-  // бонусы
   if(bonus&&head.x===bonus.x&&head.y===bonus.y){
     const type=bonus.type;
     if(type==="gold"){score+=50;updateHud();applyLevel();unlockAch("gold");
@@ -891,7 +892,6 @@ function step(){const now=performance.now();
     removeBonus();nextBonusAt=now+15000+Math.random()*15000;
     if(score>=levelTarget)return levelCompleteGame()}
   if(bonus&&now>bonus.until)removeBonus();
-  // босс
   if(boss&&head.x===boss.x&&head.y===boss.y){
     boss.hits++;playTone(880+boss.hits*120,.15,"triangle",.12);
     if(boss.hits>=3){score+=80;updateHud();applyLevel();unlockAch("boss");
@@ -900,7 +900,6 @@ function step(){const now=performance.now();
       removeBoss();
       if(score>=levelTarget)return levelCompleteGame()}}
   if(boss&&now>boss.until){removeBoss();flashMessage("Босс-яблоко убежало…")}
-  // магнит: яблоко тянется, но не в камень
   if(magnetUntil>now){const dx=head.x-food.x,dy=head.y-food.y,dist=Math.abs(dx)+Math.abs(dy);
     if(dist>1&&dist<=4){
       const tryX={x:food.x+Math.sign(dx),y:food.y},tryY={x:food.x,y:food.y+Math.sign(dy)};
@@ -919,14 +918,13 @@ function step(){const now=performance.now();
     const k=.5-.5*Math.cos((now/30000)*Math.PI*2);
     if(k<.2)nightFlag=true;else if(nightFlag)unlockAch("night")}}
 
-// Уровень пройден: запись навсегда в рейтинг, открываем следующий
 function levelCompleteGame(){
   playing=false;stopMusic();
   document.body.classList.add("shake");
   setTimeout(()=>document.body.classList.remove("shake"),500);
   saveScore(score);saveHistoryEntry(score);addTotal();
   if(playerName)saveToBoard(score,activeLevel);
-  if(activeLevel>=MAX_LEVEL){ // 1000 уровень — финал игры!
+  if(activeLevel>=MAX_LEVEL){
     unlockAch("victory");
     const rank=getRank(score);
     document.getElementById("finalInfo").innerHTML=
@@ -976,7 +974,6 @@ function requestTurn(dir){if(!playing)return;
   if(dir.x===base.x&&dir.y===base.y)return;
   pendingDir=dir;tutAdvanceOnTurn()}
 const DIRS={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
-// Клавиатура не мешает вводу имени
 document.addEventListener("keydown",e=>{
   const tag=((e.target&&e.target.tagName)||"").toLowerCase();
   if(tag==="input"||tag==="textarea")return;
@@ -1060,7 +1057,6 @@ function draw2d(now){ensure2dCanvas();
   ctx2.fillStyle="#6d6d6d";
   obstacles.forEach(o=>{ctx2.beginPath();
     ctx2.arc(ox+(o.x+.5)*CELL,oy+(o.y+.5)*CELL,CELL*.38,0,Math.PI*2);ctx2.fill()});
-  // тающий след за хвостом
   const tail=snake[snake.length-1];
   trail2d.push({x:ox+(tail.x+.5)*CELL,y:oy+(tail.y+.5)*CELL,t:now});
   trail2d=trail2d.filter(p=>now-p.t<700);
