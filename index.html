@@ -9,212 +9,70 @@
 <meta name="theme-color" content="#2e8b57">
 <title>Змейка: живая природа</title>
 <style>
-  * { box-sizing: border-box; margin: 0; }
-
-  html, body {
-    height: 100%;
-    overscroll-behavior: none;
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  body {
-    font-family: "Consolas", "Courier New", monospace;
-    overflow: hidden;
-    background: #87ceeb;
-    color: #fff;
-    touch-action: manipulation;
-  }
-
-  body.shake { animation: shake 0.45s; }
-  @keyframes shake {
-    0%, 100% { transform: translate(0, 0); }
-    15% { transform: translate(-6px, 3px); }
-    30% { transform: translate(5px, -4px); }
-    45% { transform: translate(-5px, -2px); }
-    60% { transform: translate(4px, 3px); }
-    80% { transform: translate(-3px, 1px); }
-  }
-
-  #hud {
-    position: fixed;
-    top: calc(10px + env(safe-area-inset-top));
-    left: 10px; right: 10px;
-    display: flex; justify-content: space-between; align-items: center;
-    font-size: clamp(11px, 3vw, 16px); letter-spacing: 2px;
-    color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.7);
-    z-index: 5;
-  }
-  #hud .left { display: flex; gap: 10px; flex-wrap: wrap; }
-  #hud .right { display: flex; gap: 6px; align-items: center; }
-  #buffs { color: #b6ff6a; margin-right: 4px; font-size: clamp(10px, 2.6vw, 13px); }
-
-  .miniBtn {
-    background: rgba(255,255,255,0.15);
-    color: #fff;
-    border: 1px solid rgba(255,255,255,0.4);
-    font-family: inherit; font-size: clamp(10px, 2.6vw, 13px); letter-spacing: 1px;
-    padding: clamp(6px, 1.6vw, 10px) clamp(8px, 2.4vw, 14px);
-    border-radius: 6px; cursor: pointer; transition: 0.2s;
-  }
-  .miniBtn:active { background: rgba(255,255,255,0.35); }
-
-  #dpad {
-    position: fixed;
-    bottom: calc(16px + env(safe-area-inset-bottom));
-    left: 50%;
-    transform: translateX(-50%);
-    display: none;
-    grid-template-columns: repeat(3, min(18vw, 70px));
-    grid-template-rows: repeat(3, min(18vw, 70px));
-    gap: 6px;
-    z-index: 6;
-  }
-  .dpadBtn {
-    background: rgba(255,255,255,0.2);
-    border: 2px solid rgba(124,252,0,0.6);
-    border-radius: 14px;
-    color: #fff;
-    font-size: clamp(22px, 6vw, 28px);
-    cursor: pointer;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.7);
-    box-shadow: 0 0 10px rgba(124,252,0,0.3);
-    transition: background 0.1s;
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-  }
-  .dpadBtn:active { background: rgba(124,252,0,0.6); }
-  #dpad .up    { grid-area: 1 / 2; }
-  #dpad .left  { grid-area: 2 / 1; }
-  #dpad .right { grid-area: 2 / 3; }
-  #dpad .down  { grid-area: 3 / 2; }
-  #dpad .pause { grid-area: 2 / 2; font-size: clamp(16px, 4.5vw, 20px); }
-
-  #tutBar {
-    position: fixed;
-    top: calc(52px + env(safe-area-inset-top));
-    left: 50%; transform: translateX(-50%);
-    background: rgba(20, 60, 35, 0.85);
-    border: 1px solid #7cfc00; border-radius: 10px;
-    padding: 10px 16px; font-size: clamp(12px, 3.2vw, 16px); letter-spacing: 1px;
-    color: #d8f5c8; text-shadow: 0 1px 4px rgba(0,0,0,0.6);
-    box-shadow: 0 0 15px rgba(124,252,0,0.4);
-    display: none; z-index: 8; text-align: center; max-width: 92%;
-  }
-  #tutBar b { color: #b6ff6a; }
-
-  #overlay {
-    position: fixed; inset: 0;
-    background: rgba(10, 30, 20, 0.72);
-    backdrop-filter: blur(4px);
-    z-index: 10; color: #fff;
-    display: flex; align-items: center; justify-content: center;
-    transition: opacity 0.6s;
-  }
-  #overlay.hidden { display: none; }
-  #overlay.fading { opacity: 0; }
-
-  .screen {
-    display: none; flex-direction: column; align-items: center;
-    text-align: center; padding: 16px; max-height: 100vh; overflow-y: auto;
-  }
-  .screen.active { display: flex; }
-
-  .screen h1 {
-    font-size: clamp(24px, 7vw, 36px); letter-spacing: 4px;
-    text-shadow: 0 0 15px #7cfc00, 0 0 40px #228b22; margin-bottom: 8px;
-  }
-  .screen h2 {
-    font-size: clamp(19px, 5.5vw, 26px); letter-spacing: 3px; margin-bottom: 10px;
-    color: #b6ff6a; text-shadow: 0 0 12px rgba(124,252,0,0.6);
-  }
-  #overTitle { color: #ff6b6b; text-shadow: 0 0 15px #ff6b6b; }
-  #winTitle { color: #ffd700; text-shadow: 0 0 18px #ffd700, 0 0 40px #ffae00; }
-  #winPlace { font-size: clamp(14px, 4vw, 20px); color: #ffd700; margin-bottom: 8px; }
-
-  .screen p, .screen small { color: #d8f5c8; margin-bottom: 5px; font-size: clamp(12px, 3.2vw, 15px); }
-
-  .btn {
-    background: #2e8b57; color: #fff;
-    border: 2px solid #7cfc00;
-    font-family: inherit; font-size: clamp(12px, 3.4vw, 15px); letter-spacing: 2px;
-    padding: clamp(9px, 2.6vw, 12px) 18px; border-radius: 8px; cursor: pointer;
-    margin: 3px; min-width: min(240px, 80vw);
-    box-shadow: 0 0 12px rgba(124,252,0,0.4); transition: 0.2s;
-  }
-  .btn:active { background: #3cb371; box-shadow: 0 0 25px #7cfc00; }
-  .btn.active { background: #7cfc00; color: #14351f; font-weight: bold; }
-
-  .modes { display: flex; flex-wrap: wrap; justify-content: center; }
-  .modes .btn { min-width: min(120px, 27vw); font-size: clamp(11px, 3vw, 14px); padding: 8px 8px; }
-  .modeBtn.retroBtn { border-color: #39ff14; }
-  .modeBtn.retroBtn.active { background: #39ff14; color: #000; }
-  .modeBtn.ultraBtn { border-color: #ffd700; box-shadow: 0 0 14px rgba(255,215,0,0.6); }
-  .modeBtn.ultraBtn.active { background: #ffd700; color: #2b1b00; }
-
-  .controlsTable { border-collapse: collapse; margin: 8px 0 10px; font-size: clamp(11px, 3vw, 14px); }
-  .controlsTable td { border: 1px solid rgba(124,252,0,0.5); padding: 6px 10px; }
-  .controlsTable td:first-child { color: #7cfc00; font-weight: bold; text-align: center; }
-
-  .btnRow { display: flex; flex-wrap: wrap; justify-content: center; }
-  .btnRow .btn { min-width: min(150px, 40vw); font-size: clamp(11px, 3vw, 14px); padding: 9px 10px; }
-
-  .nameInput {
-    background: rgba(0,0,0,0.3);
-    border: 1px solid rgba(124,252,0,0.6);
-    border-radius: 6px;
-    color: #fff;
-    font-family: inherit;
-    font-size: 15px;
-    padding: 9px 12px;
-    text-align: center;
-    width: min(280px, 80vw);
-    margin-bottom: 6px;
-  }
-  #nameErr { color: #ff8a8a; font-size: 13px; min-height: 18px; margin-bottom: 4px; }
-
-  .nameRules {
-    color: #d8f5c8; text-align: left; max-width: min(320px, 90vw);
-    line-height: 1.5; font-size: clamp(11px, 3vw, 13px); margin-bottom: 8px;
-  }
-  .nameRules .ok { color: #b6ff6a; }
-  .nameRules .no { color: #ff9a9a; }
-  .nameRules .tip { color: #ffd700; }
-
-  .boardTable { border-collapse: collapse; margin: 8px 0 12px; font-size: clamp(11px, 3vw, 14px); }
-  .boardTable td, .boardTable th { border: 1px solid rgba(124,252,0,0.5); padding: 5px 12px; }
-  .boardTable th { color: #7cfc00; }
-  .boardTable td:first-child { text-align: right; }
-
-  .achList { list-style: none; padding: 0; max-width: min(320px, 88vw); }
-  .achList li {
-    font-size: clamp(11px, 3vw, 14px);
-    color: #8a8a8a; margin: 4px 0; text-align: left;
-  }
-  .achList li.done { color: #b6ff6a; }
-
-  #history {
-    position: fixed;
-    bottom: calc(8px + env(safe-area-inset-bottom));
-    left: 10px;
-    font-size: clamp(10px, 2.8vw, 13px); color: #fff; text-shadow: 0 2px 5px rgba(0,0,0,0.7);
-    z-index: 5;
-  }
-
-  #modeBadge {
-    position: fixed;
-    bottom: calc(8px + env(safe-area-inset-bottom));
-    right: 10px;
-    font-size: clamp(9px, 2.6vw, 12px); color: #fff; opacity: 0.75;
-    text-shadow: 0 2px 5px rgba(0,0,0,0.7); z-index: 5;
-  }
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{font-family:"Consolas","Courier New",monospace;overflow:hidden;background:#87ceeb;color:#fff;touch-action:manipulation}
+body.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translate(0,0)}15%{transform:translate(-6px,3px)}30%{transform:translate(5px,-4px)}45%{transform:translate(-5px,-2px)}60%{transform:translate(4px,3px)}80%{transform:translate(-3px,1px)}}
+#hud{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;font-size:clamp(11px,3vw,16px);letter-spacing:2px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7);z-index:5}
+#hud .left{display:flex;gap:10px;flex-wrap:wrap}
+#hud .right{display:flex;gap:6px;align-items:center}
+#buffs{color:#b6ff6a;margin-right:4px;font-size:clamp(10px,2.6vw,13px)}
+.miniBtn{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);font-family:inherit;font-size:clamp(10px,2.6vw,13px);letter-spacing:1px;padding:clamp(6px,1.6vw,10px) clamp(8px,2.4vw,14px);border-radius:6px;cursor:pointer;transition:.2s}
+.miniBtn:active{background:rgba(255,255,255,.35)}
+#dpad{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:none;grid-template-columns:repeat(3,min(18vw,70px));grid-template-rows:repeat(3,min(18vw,70px));gap:6px;z-index:6}
+.dpadBtn{background:rgba(255,255,255,.2);border:2px solid rgba(124,252,0,.6);border-radius:14px;color:#fff;font-size:clamp(22px,6vw,28px);cursor:pointer;text-shadow:0 2px 4px rgba(0,0,0,.7);box-shadow:0 0 10px rgba(124,252,0,.3);touch-action:manipulation}
+.dpadBtn:active{background:rgba(124,252,0,.6)}
+#dpad .up{grid-area:1/2}#dpad .left{grid-area:2/1}#dpad .right{grid-area:2/3}#dpad .down{grid-area:3/2}
+#dpad .pause{grid-area:2/2;font-size:clamp(16px,4.5vw,20px)}
+#tutBar{position:fixed;top:calc(52px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(20,60,35,.85);border:1px solid #7cfc00;border-radius:10px;padding:10px 16px;font-size:clamp(12px,3.2vw,16px);letter-spacing:1px;color:#d8f5c8;text-shadow:0 1px 4px rgba(0,0,0,.6);box-shadow:0 0 15px rgba(124,252,0,.4);display:none;z-index:8;text-align:center;max-width:92%}
+#tutBar b{color:#b6ff6a}
+#overlay{position:fixed;inset:0;background:rgba(10,30,20,.72);backdrop-filter:blur(4px);z-index:10;color:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .6s}
+#overlay.hidden{display:none}#overlay.fading{opacity:0}
+.screen{display:none;flex-direction:column;align-items:center;text-align:center;padding:16px;max-height:100vh;overflow-y:auto}
+.screen.active{display:flex}
+.screen h1{font-size:clamp(24px,7vw,36px);letter-spacing:4px;text-shadow:0 0 15px #7cfc00,0 0 40px #228b22;margin-bottom:8px}
+.screen h2{font-size:clamp(19px,5.5vw,26px);letter-spacing:3px;margin-bottom:10px;color:#b6ff6a;text-shadow:0 0 12px rgba(124,252,0,.6)}
+#overTitle{color:#ff6b6b;text-shadow:0 0 15px #ff6b6b}
+#finalTitle{color:#ffd700;text-shadow:0 0 18px #ffd700,0 0 40px #ffae00;font-size:clamp(18px,5vw,30px)}
+.screen p,.screen small{color:#d8f5c8;margin-bottom:5px;font-size:clamp(12px,3.2vw,15px)}
+.btn{background:#2e8b57;color:#fff;border:2px solid #7cfc00;font-family:inherit;font-size:clamp(12px,3.4vw,15px);letter-spacing:2px;padding:clamp(9px,2.6vw,12px) 18px;border-radius:8px;cursor:pointer;margin:3px;min-width:min(240px,80vw);box-shadow:0 0 12px rgba(124,252,0,.4);transition:.2s}
+.btn:active{background:#3cb371;box-shadow:0 0 25px #7cfc00}
+.btn.active{background:#7cfc00;color:#14351f;font-weight:bold}
+.modes{display:flex;flex-wrap:wrap;justify-content:center}
+.modes .btn{min-width:min(120px,27vw);font-size:clamp(11px,3vw,14px);padding:8px}
+.modeBtn.retroBtn{border-color:#39ff14}.modeBtn.retroBtn.active{background:#39ff14;color:#000}
+.modeBtn.ultraBtn{border-color:#ffd700;box-shadow:0 0 14px rgba(255,215,0,.6)}
+.modeBtn.ultraBtn.active{background:#ffd700;color:#2b1b00}
+.controlsTable{border-collapse:collapse;margin:8px 0 10px;font-size:clamp(11px,3vw,14px)}
+.controlsTable td{border:1px solid rgba(124,252,0,.5);padding:6px 10px}
+.controlsTable td:first-child{color:#7cfc00;font-weight:bold;text-align:center}
+.btnRow{display:flex;flex-wrap:wrap;justify-content:center}
+.btnRow .btn{min-width:min(150px,40vw);font-size:clamp(11px,3vw,14px);padding:9px 10px}
+.nameInput{background:rgba(0,0,0,.3);border:1px solid rgba(124,252,0,.6);border-radius:6px;color:#fff;font-family:inherit;font-size:15px;padding:9px 12px;text-align:center;width:min(280px,80vw);margin-bottom:6px}
+#nameErr{color:#ff8a8a;font-size:13px;min-height:18px;margin-bottom:4px}
+.nameRules{color:#d8f5c8;text-align:left;max-width:min(320px,90vw);line-height:1.5;font-size:clamp(11px,3vw,13px);margin-bottom:8px}
+.nameRules .ok{color:#b6ff6a}.nameRules .no{color:#ff9a9a}.nameRules .tip{color:#ffd700}
+.boardTable{border-collapse:collapse;margin:8px 0 12px;font-size:clamp(11px,3vw,14px)}
+.boardTable td,.boardTable th{border:1px solid rgba(124,252,0,.5);padding:5px 10px}
+.boardTable th{color:#7cfc00}.boardTable td:first-child{text-align:right}
+.flagImg{width:18px;height:13px;vertical-align:middle;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.35);margin-right:4px}
+.lvlGrid{display:flex;flex-wrap:wrap;justify-content:center;max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px;max-width:min(420px,92vw)}
+.lvlBtn{width:44px;height:44px;min-width:44px;border-radius:50%;margin:4px;padding:0;font-family:inherit;font-size:14px;letter-spacing:0;cursor:pointer;line-height:1;transition:.15s}
+.lvlBtn.on{background:#2e8b57;color:#fff;border:2px solid #7cfc00;box-shadow:0 0 8px rgba(124,252,0,.4)}
+.lvlBtn.on:active{background:#7cfc00;color:#14351f}
+.lvlBtn.off{background:rgba(0,0,0,.35);color:#9a9a9a;border:2px solid #6a6a6a;cursor:not-allowed}
+.achList{list-style:none;padding:0;max-width:min(320px,88vw)}
+.achList li{font-size:clamp(11px,3vw,14px);color:#8a8a8a;margin:4px 0;text-align:left}
+.achList li.done{color:#b6ff6a}
+#history{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));left:10px;font-size:clamp(10px,2.8vw,13px);color:#fff;text-shadow:0 2px 5px rgba(0,0,0,.7);z-index:5}
+#modeBadge{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));right:10px;font-size:clamp(9px,2.6vw,12px);color:#fff;opacity:.75;text-shadow:0 2px 5px rgba(0,0,0,.7);z-index:5}
 </style>
 </head>
 <body>
-
 <div id="hud">
   <div class="left">
+    <span id="levelEl">УРОВЕНЬ: 1</span>
     <span id="score">СЧЁТ: 0</span>
     <span id="totalEl">ВСЕГО: 0</span>
     <span id="best">РЕКОРД: 0</span>
@@ -225,26 +83,20 @@
     <button class="miniBtn" id="fullscreenBtn">⛶ (F)</button>
   </div>
 </div>
-
 <div id="dpad">
-  <button class="dpadBtn up"    data-dir="up">⬆</button>
-  <button class="dpadBtn left"  data-dir="left">⬅</button>
+  <button class="dpadBtn up" data-dir="up">⬆</button>
+  <button class="dpadBtn left" data-dir="left">⬅</button>
   <button class="dpadBtn pause" id="dpadPause">⏸</button>
   <button class="dpadBtn right" data-dir="right">➡</button>
-  <button class="dpadBtn down"  data-dir="down">⬇</button>
+  <button class="dpadBtn down" data-dir="down">⬇</button>
 </div>
-
-<div id="tutBar"></div>
-<div id="history"></div>
-<div id="modeBadge"></div>
-
+<div id="tutBar"></div><div id="history"></div><div id="modeBadge"></div>
 <div id="overlay">
 
   <div class="screen" id="scr-name">
     <h2 id="nameTitle">КАК ТЕБЯ ЗОВУТ?</h2>
     <p id="nameSub">Введи своё имя — оно попадёт в таблицу игроков</p>
-    <input class="nameInput" id="newName" maxlength="24"
-           placeholder="Имя Фамилия">
+    <input class="nameInput" id="newName" maxlength="24" placeholder="Имя Фамилия">
     <div id="nameErr"></div>
     <div class="nameRules">
       <span class="ok">✅ Можно:</span> буквы любого языка (русский, английский, белорусский и другие),
@@ -260,7 +112,7 @@
 
   <div class="screen active" id="scr-menu">
     <h1>SNAKE: NATURE</h1>
-    <p id="greetLine">Живая змейка: бонусы, погода и награды</p>
+    <p id="greetLine">Живая змейка: уровни, бонусы и погода</p>
     <button class="btn" id="btnPlay">▶ ИГРАТЬ</button>
     <button class="btn" id="btnDaily">📅 ЕЖЕДНЕВНЫЙ ВЫЗОВ</button>
     <button class="btn" id="btnTutorial">🎓 ОБУЧЕНИЕ</button>
@@ -276,8 +128,17 @@
       <button class="btn modeBtn ultraBtn" data-mode="ultra">🚀 2.0</button>
     </div>
     <small id="modeNote"></small>
+    <small id="menuProgress"></small>
     <small id="menuBest"></small>
     <small id="menuTotal"></small>
+  </div>
+
+  <div class="screen" id="scr-levels">
+    <h2>🎯 ВЫБОР УРОВНЯ</h2>
+    <p id="lvlProgress"></p>
+    <div class="lvlGrid" id="lvlGrid"></div>
+    <small>Серые кружки с крестиком — уровни недоступны. Откроются, когда пройдёшь предыдущие.</small>
+    <button class="btn" id="btnLevelsBack" style="margin-top:10px">← НАЗАД</button>
   </div>
 
   <div class="screen" id="scr-controls">
@@ -288,18 +149,13 @@
       <tr><td>P / Пробел / ⏸ / Esc</td><td>пауза</td></tr>
       <tr><td>F</td><td>полный экран</td></tr>
     </table>
-    <p>🍎 обычное яблоко: +10 и быстрее игра</p>
-    <p>🌟 золотое: +50, ждёт 6 секунд</p>
-    <p>❄️ заморозка: всё медленнее 5 секунд</p>
-    <p>👻 привидение: хвост безвреден 6 секунд</p>
-    <p>🧲 магнит: яблоко тянется к тебе 8 секунд</p>
-    <p>🍏 плохое яблоко: −20 очков и короче змейка</p>
+    <p>🍎 +10 · 🌟 +50 · ❄️ заморозка · 👻 сквозь хвост · 🧲 магнит · 🍏 −20</p>
     <p>🍎🍎🍎 босс-яблоко: коснись 3 раза за 10 секунд — +80</p>
-    <p>🏆 Цель: набери 1000 очков — ПОБЕДА!</p>
-    <p>ВСЕГО копится с каждого забега и живёт всегда.</p>
-    <p>❄️ Снег — зима: всё белое. ☀️ Ясно — лето: зелень и цветы.</p>
-    <p>Камней мало — всего 2, и далеко от старта.</p>
-    <p>Яблоко никогда не появляется в камне.</p>
+    <p>🎯 УРОВНИ 1–1000: пройти уровень N = набрать N × 10 очков</p>
+    <p>Прошёл уровень — открывается следующий. Уровень 1000 — ПОБЕДА!</p>
+    <p>Результат идёт в общий рейтинг всех игроков на сервере: имя, очки, уровень, флаг.</p>
+    <p>📅 Ежедневный вызов: каждый день новый уровень!</p>
+    <p>Камней всего 2, далеко от старта. Яблоко в камень не попадает.</p>
     <button class="btn" id="btnBack1">← НАЗАД</button>
   </div>
 
@@ -342,9 +198,8 @@
     <table class="boardTable" id="histTable"></table>
     <h2>🏅 НАГРАДЫ</h2>
     <ul class="achList" id="achList"></ul>
-    <small>Рекорды и ВСЕГО хранятся на этом устройстве и не пропадают
-    между входами. Настоящая онлайн-таблица требует сервера —
-    его можно подключить отдельно.</small>
+    <small>Рейтинг общий: его хранит сервер, поэтому видны все игроки —
+    с компьютера и телефона, с именами, очками, уровнями и флагами стран.</small>
     <button class="btn" id="btnBack3" style="margin-top:12px">← НАЗАД</button>
   </div>
 
@@ -361,2061 +216,1055 @@
     <p id="overBest"></p>
     <button class="btn" id="btnAgain">🔁 ИГРАТЬ СНОВА</button>
     <button class="btn" id="btnBoardFromOver">🏆 ТАБЛИЦА</button>
-    <button class="btn" id="btnToMenu2">🏠 В МЕНЮ</button>
+    <button class="btn" id="btnToMenu2">🏠 ГЛАВНАЯ СТРАНИЦА</button>
   </div>
 
-  <div class="screen" id="scr-win">
-    <h2 id="winTitle">🏆 ПОБЕДА!</h2>
-    <p id="winPlace" style="font-size:20px"></p>
-    <p>Ты набрал 1000 очков — это финал!</p>
+  <div class="screen" id="scr-level">
+    <h2>✅ УРОВЕНЬ ПРОЙДЕН!</h2>
+    <p id="levelDoneInfo" style="font-size:19px"></p>
+    <p id="levelDonePlace" style="color:#ffd700"></p>
+    <button class="btn" id="btnNextLevel">➡️ ПЕРЕЙТИ К СЛЕДУЮЩЕМУ УРОВНЮ</button>
+    <button class="btn" id="btnLevelMenu">🏠 ГЛАВНАЯ СТРАНИЦА</button>
+  </div>
+
+  <div class="screen" id="scr-final">
+    <h2 id="finalTitle">🏆 ТЫ УСПЕШНО ЗАВЕРШИЛ ИГРУ! ПОЗДРАВЛЯЕМ!</h2>
+    <p id="finalInfo" style="font-size:18px"></p>
     <h2>ТАБЛИЦА ИГРОКОВ</h2>
-    <table class="boardTable" id="winBoardTable"></table>
-    <button class="btn" id="btnWinAgain">🔁 ИГРАТЬ СНОВА</button>
-    <button class="btn" id="btnWinMenu">🏠 В МЕНЮ</button>
+    <table class="boardTable" id="finalBoardTable"></table>
+    <button class="btn" id="btnFinalMenu">🏠 ГЛАВНАЯ СТРАНИЦА</button>
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
-        onerror="window.THREE_FAILED = true"></script>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.THREE_FAILED=true"></script>
 <script>
 "use strict";
+// ---------- Хранилище ----------
+const store={get(k,f){try{return localStorage.getItem(k)??f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+document.addEventListener("gesturestart",e=>e.preventDefault());
+document.addEventListener("dblclick",e=>e.preventDefault());
+document.addEventListener("contextmenu",e=>e.preventDefault());
 
-// ============================================================
-// Безопасное хранилище
-// ============================================================
-const store = {
-  get(key, fallback) {
-    try { return localStorage.getItem(key) ?? fallback; } catch (e) { return fallback; }
-  },
-  set(key, value) {
-    try { localStorage.setItem(key, value); } catch (e) {}
-  }
-};
+const scoreEl=document.getElementById("score"),totalEl=document.getElementById("totalEl"),
+bestEl=document.getElementById("best"),levelEl=document.getElementById("levelEl"),
+buffsEl=document.getElementById("buffs"),historyEl=document.getElementById("history"),
+overlayEl=document.getElementById("overlay"),tutBar=document.getElementById("tutBar"),
+dpadEl=document.getElementById("dpad");
 
-// ============================================================
-// Защита от случайного зума и выделения на телефоне
-// ============================================================
-document.addEventListener("gesturestart", e => e.preventDefault());
-document.addEventListener("dblclick", e => e.preventDefault());
-document.addEventListener("contextmenu", e => e.preventDefault());
+const SPEEDS={easy:{start:300,min:240},normal:{start:240,min:180},hard:{start:170,min:110}};
+let speedPref=store.get("snakeSpeed","easy");
+let soundOn=store.get("snakeSound","on")!=="off";
+let deathless=store.get("snakeDeathless","off")==="on";
+let rocksOn=store.get("snakeRocks","off")==="on";
+// при КАЖДОМ входе: режим 2.0 и зима (выбор внутри сессии работает)
+let mode="ultra",weather="snow";
+let skinName=store.get("snakeSkin","classic");
+let playerName=store.get("snakePlayerName","");
+let totalScore=parseInt(store.get("snakeTotalScore","0"),10)||0;
+let unlockedLevel=parseInt(store.get("snakeUnlockedLevel","1"),10)||1;
+let activeLevel=1,levelTarget=10;
+const MAX_LEVEL=1000;
+function levelTargetOf(l){return l*10} // уровень N = N яблок по 10 очков
 
-// ============================================================
-// ОБЩЕЕ
-// ============================================================
-const scoreEl = document.getElementById("score");
-const totalEl = document.getElementById("totalEl");
-const bestEl = document.getElementById("best");
-const buffsEl = document.getElementById("buffs");
-const historyEl = document.getElementById("history");
-const overlayEl = document.getElementById("overlay");
-const tutBar = document.getElementById("tutBar");
-const dpadEl = document.getElementById("dpad");
+// ---------- Геолокация: код страны, флаг рисуем КАРТИНКОЙ ----------
+// Старые айфоны показывают флаг-эмодзи как «BY», поэтому код страны (cc)
+// превращается в картинку с flagcdn.com — работает на всех устройствах.
+let myCC=(store.get("snakeCC","")||"").toLowerCase();
+let myFlag=store.get("snakeFlag","")||"";
+function ccFromFlagEmoji(f){if(!f||f.length<2)return"";const A=0x1F1E6;let cc="";
+  for(const ch of f){const d=ch.codePointAt(0)-A;
+    if(d>=0&&d<=25)cc+=String.fromCharCode(65+d);else return""}
+  return cc.length===2?cc.toLowerCase():""}
+if(!myCC&&myFlag){const old=ccFromFlagEmoji(myFlag);if(old){myCC=old;store.set("snakeCC",old)}}
+function flagImgHtml(cc){
+  if(cc&&/^[a-z]{2}$/.test(cc))
+    return "<img class='flagImg' alt='"+cc.toUpperCase()+"' src='https://flagcdn.com/w20/"+cc+".png'>";
+  return "🌍"}
+function requestGeoFlag(){
+  if(myCC||!navigator.geolocation||!navigator.geolocation.getCurrentPosition)return;
+  try{navigator.geolocation.getCurrentPosition(pos=>{
+    fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat="+
+      pos.coords.latitude+"&lon="+pos.coords.longitude+"&zoom=3&accept-language=ru")
+      .then(r=>r.json()).then(j=>{
+        const cc=j&&j.address&&j.address.country_code;
+        if(cc&&/^[a-z]{2}$/i.test(cc)){myCC=cc.toLowerCase();store.set("snakeCC",myCC)}
+      }).catch(()=>{})},()=>{},{timeout:8000,maximumAge:600000})}catch(e){}}
 
-const SPEEDS = {
-  easy:   { start: 300, min: 240 },
-  normal: { start: 240, min: 180 },
-  hard:   { start: 170, min: 110 }
-};
-let speedPref = store.get("snakeSpeed", "easy");
-let soundOn = store.get("snakeSound", "on") !== "off";
-let deathless = store.get("snakeDeathless", "off") === "on";
-let rocksOn = store.get("snakeRocks", "off") === "on";
-// режим и погода при КАЖДОМ входе: 2.0 и зима (выбор внутри сессии работает)
-let mode = "ultra";
-let weather = "snow";
-let skinName = store.get("snakeSkin", "classic");
-let playerName = store.get("snakePlayerName", "");
+const SKIN_UNLOCK={classic:0,rainbow:100,snow:200,gold:300};
+const SKIN_LABEL={classic:"Классика",rainbow:"Радуга",snow:"Снежная",gold:"Золотая"};
 
-// ВСЕГО: копится с каждого честного забега и живёт всегда —
-// сегодня 60, завтра 120, через три дня все 120 на месте
-let totalScore = parseInt(store.get("snakeTotalScore", "0"), 10) || 0;
+function canDo3d(){
+  if(typeof THREE==="undefined"||window.THREE_FAILED)return false;
+  try{const t=document.createElement("canvas");
+    return !!(t.getContext("webgl")||t.getContext("experimental-webgl"))}catch(e){return false}}
+const HAS_3D=canDo3d();
+if(!HAS_3D)mode="2d"; // без WebGL — запасной 2D вместо 2.0
 
-const SKIN_UNLOCK = { classic: 0, rainbow: 100, snow: 200, gold: 300 };
-const SKIN_LABEL = {
-  classic: "Классика", rainbow: "Радуга", snow: "Снежная", gold: "Золотая"
-};
+const MODE_NOTES={retro:"1.0: классика — чёрный экран, квадратики и чиптюн",
+  "2d":"2D: плоский живой мир, работает без интернета",
+  "3d":"3D: живая природа с видом сверху",
+  "4d":"4D: время идёт — день сменяется ночью",
+  ultra:"2.0: мир 4D + золотая змейка, искры и 8 бабочек"};
+const MODE_NAMES={retro:"1.0 КЛАССИКА","2d":"2D РЕЖИМ","3d":"3D РЕЖИМ","4d":"4D РЕЖИМ",ultra:"2.0 УЛЬТРА"};
 
-function canDo3d() {
-  if (typeof THREE === "undefined" || window.THREE_FAILED) return false;
-  try {
-    const test = document.createElement("canvas");
-    return !!(test.getContext("webgl") || test.getContext("experimental-webgl"));
-  } catch (e) { return false; }
-}
-const HAS_3D = canDo3d();
-// если WebGL не работает — запасной 2D вместо 2.0
-if (!HAS_3D) mode = "2d";
+let renderer3d=null,hemiLight,sunLight,fenceMat,camera3,scene3;
+let apply3dStyle=()=>{},updateSparkles=()=>{};
+let seedTrail=()=>{},trimTrail=()=>{},updateBody3d=()=>{};
+let headGroup=null,tongue=null,apple=null,butterflies=[],clouds=[];
+let rebuildFence=()=>{},rebuildRocks=()=>{},rebuildWeather=()=>{},updateWeather3d=()=>{},applyGroundStyle=()=>{};
+let headMatRef=null,bodyMatRef=null,appleBodyRef=null;
+let toWorld=c=>c,trail=[],cv2=null,ctx2=null,grassSpots=[];
 
-const MODE_NOTES = {
-  retro: "1.0: классика — чёрный экран, квадратики и чиптюн",
-  "2d":  "2D: плоский живой мир, работает без интернета",
-  "3d":  "3D: живая природа с видом сверху",
-  "4d":  "4D: время идёт — день сменяется ночью",
-  ultra: "2.0: мир 4D + золотая змейка, искры и 8 бабочек"
-};
-const MODE_NAMES = {
-  retro: "1.0 КЛАССИКА", "2d": "2D РЕЖИМ", "3d": "3D РЕЖИМ",
-  "4d": "4D РЕЖИМ", ultra: "2.0 УЛЬТРА"
-};
-
-let renderer3d = null, hemiLight, sunLight, fenceMat, camera3, scene3;
-let apply3dStyle = () => {};
-let updateSparkles = () => {};
-let seedTrail = () => {}, trimTrail = () => {}, updateBody3d = () => {};
-let headGroup = null, tongue = null, apple = null, butterflies = [], clouds = [];
-let rebuildFence = () => {}, rebuildRocks = () => {}, rebuildWeather = () => {};
-let updateWeather3d = () => {};
-let applyGroundStyle = () => {};
-let headMatRef = null, bodyMatRef = null, appleBodyRef = null;
-let toWorld = (c) => c;
-let trail = [];
-let cv2 = null, ctx2 = null, grassSpots = [];
-
-// ---------- Кости для ежедневного вызова ----------
-function mulberry32(a) {
-  return function() {
-    a |= 0; a = a + 0x6D2B79F5 | 0;
-    let t = Math.imul(a ^ a >>> 15, 1 | a);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
-function todaySeed() {
-  const d = new Date();
-  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-}
-let dailyRun = false, dailyDone = false;
+// ---------- Ежедневный вызов ----------
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function todaySeed(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function dailyLevelOf(){return 1+(Math.floor(Date.now()/86400000)%MAX_LEVEL)} // каждый день новый уровень
+let dailyRun=false,dailyDone=false;
 
 // ---------- Награды ----------
-const ACH_LIST = [
-  { id: "score50",  label: "Первые 50 очков" },
-  { id: "apples10", label: "10 яблок за один забег" },
-  { id: "night",    label: "Пережил ночь в режиме 4D" },
-  { id: "score100", label: "100 очков за один забег" },
-  { id: "gold",     label: "Съел золотое яблоко" },
-  { id: "boss",     label: "Победил босс-яблоко" },
-  { id: "daily",    label: "Прошёл ежедневный вызов" },
-  { id: "snake50",  label: "Змейка из 50 клеток" },
-  { id: "victory",  label: "🏆 ПОБЕДА: 1000 очков" }
-];
-function getAch() {
-  try { return JSON.parse(store.get("snakeAch", "[]")); } catch (e) { return []; }
-}
-function unlockAch(id) {
-  const list = getAch();
-  if (list.includes(id)) return;
-  list.push(id);
-  store.set("snakeAch", JSON.stringify(list));
-  const a = ACH_LIST.find(x => x.id === id);
-  flashMessage("🏅 Награда: " + (a ? a.label : id) + "!");
-  playTone(988, 0.15, "triangle", 0.1);
-  playTone(1319, 0.2, "triangle", 0.1, 0.15);
-}
-function flashMessage(html) {
-  tutBar.innerHTML = html;
-  tutBar.style.display = "block";
+const ACH_LIST=[{id:"score50",label:"Первые 50 очков"},{id:"apples10",label:"10 яблок за один забег"},
+{id:"night",label:"Пережил ночь в режиме 4D"},{id:"score100",label:"100 очков за один забег"},
+{id:"gold",label:"Съел золотое яблоко"},{id:"boss",label:"Победил босс-яблоко"},
+{id:"daily",label:"Прошёл ежедневный вызов"},{id:"snake50",label:"Змейка из 50 клеток"},
+{id:"victory",label:"🏆 Завершил 1000 уровень"}];
+function getAch(){try{return JSON.parse(store.get("snakeAch","[]"))}catch(e){return[]}}
+function unlockAch(id){const list=getAch();if(list.includes(id))return;list.push(id);
+  store.set("snakeAch",JSON.stringify(list));const a=ACH_LIST.find(x=>x.id===id);
+  flashMessage("🏅 Награда: "+(a?a.label:id)+"!");
+  playTone(988,.15,"triangle",.1);playTone(1319,.2,"triangle",.1,.15)}
+function flashMessage(html){tutBar.innerHTML=html;tutBar.style.display="block";
   clearTimeout(flashMessage.t);
-  flashMessage.t = setTimeout(() => {
-    if (!tutorial) tutBar.style.display = "none";
-  }, 2600);
-}
+  flashMessage.t=setTimeout(()=>{if(!tutorial)tutBar.style.display="none"},2600)}
 
-// ---------- Таблица игроков ----------
-function getBoard() {
-  try { return JSON.parse(store.get("snakeBoard", "[]")); }
-  catch (e) { return []; }
-}
-function saveToBoard(score) {
-  const name = (playerName || "Аноним").slice(0, 24);
-  const board = getBoard();
-  board.push({ name, score, d: todaySeed() });
-  board.sort((a, b) => b.score - a.score);
-  store.set("snakeBoard", JSON.stringify(board.slice(0, 10)));
-}
-function getRank(myScore) {
-  return getBoard().filter(r => r.score > myScore).length + 1;
-}
-function boardToHtml(board, myScore) {
-  let html = "<tr><th>№</th><th>ИГРОК</th><th>СЧЁТ</th></tr>";
-  if (!board.length) html += "<tr><td colspan='3'>Пока пусто — сделай первый забег!</td></tr>";
-  board.forEach((row, i) => {
-    const isMe = myScore !== undefined && row.score === myScore && row.name === (playerName || "Аноним");
-    const style = isMe ? " style='color:#ffd700;font-weight:bold'" : "";
-    html += "<tr" + style + "><td>" + (i + 1) + "</td><td>" + row.name + "</td><td>" + row.score + "</td></tr>";
-  });
-  return html;
-}
+// ---------- Сервер рейтинга ----------
+// Если открыл игру НЕ с адреса сервера — впиши сюда адрес сервера:
+const SERVER_URL="https://ВАШ-АДРЕС.onrender.com";
+const SERVER=(typeof location!=="undefined"&&location.protocol.startsWith("http"))?location.origin:SERVER_URL;
 
-// ---------- История забегов: очки, дата, время ----------
-function getHistory() {
-  try { return JSON.parse(store.get("snakeHistory", "[]")); }
-  catch (e) { return []; }
-}
-function saveHistoryEntry(score) {
-  const d = new Date();
-  const pad = n => String(n).padStart(2, "0");
-  const entry = {
-    s: score,
-    d: pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + d.getFullYear(),
-    t: pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds())
-  };
-  const h = getHistory();
-  h.unshift(entry); // свежие сверху
-  store.set("snakeHistory", JSON.stringify(h.slice(0, 30)));
-}
-function renderHistory() {
-  const t = document.getElementById("histTable");
-  const h = getHistory();
-  let html = "<tr><th>ДАТА</th><th>ВРЕМЯ</th><th>ОЧКИ</th></tr>";
-  if (!h.length) html += "<tr><td colspan='3'>Забегов пока не было</td></tr>";
-  h.forEach(r => {
-    html += "<tr><td>" + r.d + "</td><td>" + r.t + "</td><td>" + r.s + "</td></tr>";
-  });
-  t.innerHTML = html;
-}
-function renderBoard() {
-  document.getElementById("boardTable").innerHTML = boardToHtml(getBoard());
+// ---------- Рейтинг: имя, очки, уровень, код страны ----------
+function getBoard(){try{return JSON.parse(store.get("snakeBoard","[]"))}catch(e){return[]}}
+function saveToBoard(score,level){
+  const name=(playerName||"Аноним").slice(0,24);
+  const entry={name,score,level:level||1,cc:myCC||""};
+  const board=getBoard(),existing=board.find(r=>r.name===name);
+  if(existing){if(score>existing.score)existing.score=score;
+    existing.level=Math.max(existing.level||1,level||1);if(entry.cc)existing.cc=entry.cc}
+  else board.push({name,score,level:level||1,cc:entry.cc,d:todaySeed()});
+  board.sort((a,b)=>b.score-a.score);
+  store.set("snakeBoard",JSON.stringify(board.slice(0,50)));
+  try{fetch(SERVER+"/api/leaderboard",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(entry)}).catch(()=>{})}catch(e){}}
+function getRank(s){return getBoard().filter(r=>r.score>s).length+1}
+function boardToHtml(board,myScore){
+  let html="<tr><th>№</th><th>ИГРОК</th><th>ОЧКИ</th><th>УРОВЕНЬ</th></tr>";
+  if(!board.length)html+="<tr><td colspan='4'>Пока пусто — пройди уровень!</td></tr>";
+  board.forEach((row,i)=>{
+    const isMe=myScore!==undefined&&row.score===myScore&&row.name===(playerName||"Аноним");
+    const style=isMe?" style='color:#ffd700;font-weight:bold'":"";
+    html+="<tr"+style+"><td>"+(i+1)+"</td><td>"+flagImgHtml(row.cc)+" "+row.name+
+      "</td><td>"+row.score+"</td><td>"+(row.level||1)+"</td></tr>"});
+  return html}
+function getHistory(){try{return JSON.parse(store.get("snakeHistory","[]"))}catch(e){return[]}}
+function saveHistoryEntry(score){const d=new Date(),p=n=>String(n).padStart(2,"0");
+  const h=getHistory();h.unshift({s:score,d:p(d.getDate())+"."+p(d.getMonth()+1)+"."+d.getFullYear(),
+    t:p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())});
+  store.set("snakeHistory",JSON.stringify(h.slice(0,30)))}
+function renderHistory(){const t=document.getElementById("histTable"),h=getHistory();
+  let html="<tr><th>ДАТА</th><th>ВРЕМЯ</th><th>ОЧКИ</th></tr>";
+  if(!h.length)html+="<tr><td colspan='3'>Забегов пока не было</td></tr>";
+  h.forEach(r=>{html+="<tr><td>"+r.d+"</td><td>"+r.t+"</td><td>"+r.s+"</td></tr>"});
+  t.innerHTML=html}
+function renderBoard(){
+  document.getElementById("boardTable").innerHTML=boardToHtml(getBoard());
   renderHistory();
-  const ach = getAch();
-  document.getElementById("achList").innerHTML = ACH_LIST.map(a =>
-    "<li class='" + (ach.includes(a.id) ? "done" : "") + "'>" +
-    (ach.includes(a.id) ? "✅ " : "⬜ ") + a.label + "</li>").join("");
-}
-function renderWinBoard(myScore) {
-  document.getElementById("winBoardTable").innerHTML = boardToHtml(getBoard(), myScore);
-}
+  const ach=getAch();
+  document.getElementById("achList").innerHTML=ACH_LIST.map(a=>
+    "<li class='"+(ach.includes(a.id)?"done":"")+"'>"+(ach.includes(a.id)?"✅ ":"⬜ ")+a.label+"</li>").join("");
+  // затем подтягиваем рейтинг ВСЕХ игроков с сервера
+  try{fetch(SERVER+"/api/leaderboard").then(r=>r.json()).then(j=>{
+    if(j&&j.board&&j.board.length)
+      document.getElementById("boardTable").innerHTML=boardToHtml(j.board)}).catch(()=>{})}catch(e){}}
+function renderFinalBoard(s){document.getElementById("finalBoardTable").innerHTML=boardToHtml(getBoard(),s)}
+
+// ---------- Экран уровней: круги 1–1000 ----------
+function buildLevelGrid(){const grid=document.getElementById("lvlGrid");
+  const frag=document.createDocumentFragment();
+  for(let n=1;n<=MAX_LEVEL;n++){const b=document.createElement("button");
+    b.className="lvlBtn";b.dataset.lvl=String(n);
+    b.addEventListener("click",()=>{const num=parseInt(b.dataset.lvl,10);
+      if(num>unlockedLevel){flashMessage("🔒 Уровень "+num+" недоступен — пройди предыдущие");
+        playTone(220,.2,"sawtooth",.08);return}
+      tutorial=false;tutBar.style.display="none";gameStart(false,num)});
+    frag.appendChild(b)}
+  grid.appendChild(frag)}
+function updateLevelGrid(){document.querySelectorAll(".lvlBtn").forEach(b=>{
+    const n=parseInt(b.dataset.lvl,10),on=n<=unlockedLevel;
+    b.classList.toggle("on",on);b.classList.toggle("off",!on);
+    b.textContent=on?String(n):"✕";b.title=on?"Уровень "+n:"Недоступно"});
+  document.getElementById("lvlProgress").textContent=
+    "Пройдено уровней: "+(unlockedLevel-1)+" из "+MAX_LEVEL+" • Открыт уровень "+unlockedLevel}
 
 // ---------- Скины ----------
-const SKINS = {
-  classic: { head: 0x4caf50, body: 0x3d9e46, head2d: "#7bed9f", body2d: "#3d9e46" },
-  rainbow: { head: null, body: null, head2d: null, body2d: null },
-  snow:    { head: 0xe3f2fd, body: 0x90caf9, head2d: "#ffffff", body2d: "#90caf9" },
-  gold:    { head: 0xffe066, body: 0xd4af37, head2d: "#fff0a0", body2d: "#d4af37" }
-};
-function skinUnlocked(name) { return getBest() >= SKIN_UNLOCK[name]; }
-function segColor2d(i, now) {
-  if (skinName === "rainbow") {
-    const hue = (i * 0.06 + now * 0.0002) % 1;
-    return "hsl(" + Math.floor(hue * 360) + ",80%,55%)";
-  }
-  const s = SKINS[skinName] || SKINS.classic;
-  return i === 0 ? s.head2d : s.body2d;
-}
+const SKINS={classic:{head:0x4caf50,body:0x3d9e46,head2d:"#7bed9f",body2d:"#3d9e46"},
+  rainbow:{head:null,body:null,head2d:null,body2d:null},
+  snow:{head:0xe3f2fd,body:0x90caf9,head2d:"#ffffff",body2d:"#90caf9"},
+  gold:{head:0xffe066,body:0xd4af37,head2d:"#fff0a0",body2d:"#d4af37"}};
+function skinUnlocked(n){return getBest()>=SKIN_UNLOCK[n]}
+function segColor2d(i,now){if(skinName==="rainbow"){
+    const hue=(i*.06+now*.0002)%1;return"hsl("+Math.floor(hue*360)+",80%,55%)"}
+  const s=SKINS[skinName]||SKINS.classic;return i===0?s.head2d:s.body2d}
 
-function setMode(m) {
-  if (m !== "retro" && m !== "2d" && !HAS_3D) m = "2d";
-  mode = m;
-  updateModeUI();
-  if (USE_3D) {
-    apply3dStyle();
-    rebuildWeather();
-    spawnFood();
-  }
-}
+function setMode(m){if(m!=="retro"&&m!=="2d"&&!HAS_3D)m="2d";mode=m;updateModeUI();
+  if(USE_3D){apply3dStyle();rebuildWeather();spawnFood()}}
+function updateModeUI(){
+  document.querySelectorAll(".modeBtn").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
+  document.getElementById("modeNote").textContent=MODE_NOTES[mode];
+  document.getElementById("modeBadge").textContent=MODE_NAMES[mode]+(HAS_3D?"":" • БЕЗ ИНТЕРНЕТА");
+  if(renderer3d){renderer3d.domElement.style.display=(mode==="retro"||mode==="2d")?"none":"block";
+    if(cv2)cv2.style.display=(mode==="retro"||mode==="2d")?"block":"none"}}
+function showScreen(name){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  if(name){document.getElementById("scr-"+name).classList.add("active");
+    overlayEl.classList.remove("hidden");overlayEl.classList.remove("fading")}
+  else{overlayEl.classList.add("fading");setTimeout(()=>overlayEl.classList.add("hidden"),600)}
+  updateDpadVisibility()}
+function updateDpadVisibility(){dpadEl.style.display=(playing||paused)?"grid":"none"}
 
-function updateModeUI() {
-  document.querySelectorAll(".modeBtn").forEach(b =>
-    b.classList.toggle("active", b.dataset.mode === mode));
-  document.getElementById("modeNote").textContent = MODE_NOTES[mode];
-  document.getElementById("modeBadge").textContent =
-    MODE_NAMES[mode] + (HAS_3D ? "" : " • БЕЗ ИНТЕРНЕТА");
-  if (renderer3d) {
-    renderer3d.domElement.style.display =
-      (mode === "retro" || mode === "2d") ? "none" : "block";
-    if (cv2) cv2.style.display = (mode === "retro" || mode === "2d") ? "block" : "none";
-  }
-}
+function getScores(){try{return JSON.parse(store.get("snakeScoresNature","[]"))}catch(e){return[]}}
+function saveScore(s){const sc=getScores();sc.push(s);
+  store.set("snakeScoresNature",JSON.stringify(sc));showHistory()}
+function showHistory(){const sc=getScores();
+  historyEl.textContent=sc.length?"ЗАБЕГИ: "+sc.slice(-3).join(" • "):""}
+function getBest(){return getScores().length?Math.max(...getScores()):0}
+function updateHud(){
+  levelEl.textContent="УРОВЕНЬ: "+activeLevel;
+  scoreEl.textContent="СЧЁТ: "+score+"/"+levelTarget;
+  totalEl.textContent="ВСЕГО: "+totalScore;
+  bestEl.textContent="РЕКОРД: "+getBest();
+  document.getElementById("menuProgress").textContent=
+    "Пройдено уровней: "+(unlockedLevel-1)+" из "+MAX_LEVEL+" • Открыт уровень "+unlockedLevel;
+  document.getElementById("menuBest").textContent=
+    getBest()?"Твой рекорд: "+getBest()+" очков":"Рекордов пока нет — установи первый!";
+  document.getElementById("menuTotal").textContent=
+    totalScore?"Всего накоплено: "+totalScore+" очков":"Всего: 0 — всё впереди!"}
+function updateBuffsHud(now){let s="";
+  if(frozenUntil>now)s+="❄️"+Math.ceil((frozenUntil-now)/1000)+"с ";
+  if(ghostUntil>now)s+="👻"+Math.ceil((ghostUntil-now)/1000)+"с ";
+  if(magnetUntil>now)s+="🧲"+Math.ceil((magnetUntil-now)/1000)+"с ";
+  buffsEl.textContent=s}
 
-function showScreen(name) {
-  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-  if (name) {
-    document.getElementById("scr-" + name).classList.add("active");
-    overlayEl.classList.remove("hidden");
-    overlayEl.classList.remove("fading");
-  } else {
-    overlayEl.classList.add("fading");
-    setTimeout(() => overlayEl.classList.add("hidden"), 600);
-  }
-  updateDpadVisibility();
-}
-
-function updateDpadVisibility() {
-  dpadEl.style.display = (playing || paused) ? "grid" : "none";
-}
-
-function getScores() {
-  try { return JSON.parse(store.get("snakeScoresNature", "[]")); }
-  catch (e) { return []; }
-}
-function saveScore(s) {
-  const scores = getScores();
-  scores.push(s);
-  store.set("snakeScoresNature", JSON.stringify(scores));
-  showHistory();
-}
-function showHistory() {
-  const scores = getScores();
-  historyEl.textContent = scores.length
-    ? "ЗАБЕГИ: " + scores.slice(-3).join(" • ") : "";
-}
-function getBest() {
-  return getScores().length ? Math.max(...getScores()) : 0;
-}
-function updateHud() {
-  scoreEl.textContent = "СЧЁТ: " + score;
-  totalEl.textContent = "ВСЕГО: " + totalScore;
-  bestEl.textContent = "РЕКОРД: " + getBest();
-  document.getElementById("menuBest").textContent =
-    getBest() ? "Твой рекорд: " + getBest() + " очков" : "Рекордов пока нет — установи первый!";
-  document.getElementById("menuTotal").textContent =
-    totalScore ? "Всего накоплено: " + totalScore + " очков" : "Всего: 0 — всё впереди!";
-}
-function updateBuffsHud(now) {
-  let s = "";
-  if (frozenUntil > now)  s += "❄️" + Math.ceil((frozenUntil - now) / 1000) + "с ";
-  if (ghostUntil > now)   s += "👻" + Math.ceil((ghostUntil - now) / 1000) + "с ";
-  if (magnetUntil > now)  s += "🧲" + Math.ceil((magnetUntil - now) / 1000) + "с ";
-  buffsEl.textContent = s;
-}
-
-// ==================== ЗВУК И МУЗЫКА ====================
-let audioCtx = null;
-function ensureAudio() {
-  if (!audioCtx) {
-    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  }
-  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-}
-
-function playTone(freq, dur, type = "sine", vol = 0.12, when = 0) {
-  if (!soundOn || !audioCtx) return;
-  try {
-    const t = audioCtx.currentTime + when;
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g); g.connect(audioCtx.destination);
-    o.start(t);
-    o.stop(t + dur);
-  } catch (e) {}
-}
-
-const MELODY  = [262,330,392,330,523,392,330,262, 294,349,440,349,587,440,349,294,
-                 262,330,392,330,523,392,659,523, 349,294,247,294,196,0,0,0];
-const BASS    = [131,0,0,0,165,0,0,0,131,0,0,0,196,0,0,0,
-                 131,0,0,0,165,0,0,0,175,0,0,0,131,0,0,0];
-const MELODY4 = [220,262,330,440,330,262,220,0, 247,294,370,494,370,294,247,0,
-                 220,262,330,440,523,440,330,262, 294,247,220,196,220,0,0,0];
-const BASS4   = [110,0,0,0,131,0,0,0,110,0,0,0,165,0,0,0,
-                 110,0,0,0,131,0,0,0,147,0,0,0,110,0,0,0];
-const MELODY_RETRO = [523,0,392,0,330,392,440,392, 330,0,294,0,262,0,294,330,
-                      392,0,440,0,523,440,392,330, 294,330,392,294,262,0,0,0];
-const BEAT = 240;
-let musicTimer = null, musicStep = 0;
-
-function startMusic() {
-  if (!soundOn || musicTimer) return;
-  ensureAudio();
-  musicStep = 0;
-  musicTimer = setInterval(() => {
-    let mel, bas, type, bassType;
-    if (mode === "retro") {
-      mel = MELODY_RETRO; bas = null; type = "square"; bassType = "square";
-    } else if (mode === "4d" || mode === "ultra") {
-      mel = MELODY4; bas = BASS4; type = "triangle"; bassType = "sine";
-    } else {
-      mel = MELODY; bas = BASS; type = "triangle"; bassType = "sine";
-    }
-    const m = mel[musicStep % mel.length];
-    const b = bas ? bas[musicStep % bas.length] : 0;
-    if (m) playTone(m, 0.3, type, 0.05);
-    if (b) playTone(b, 0.6, bassType, 0.06);
-    musicStep++;
-  }, BEAT);
-}
-function stopMusic() {
-  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
-}
-
-// победная фанфара + торжественная мелодия на экране победы
-function playWinMusic() {
-  ensureAudio();
-  [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) =>
-    playTone(f, 0.4, "triangle", 0.13, i * 0.22));
-  [262, 330, 392, 523, 392, 523, 659].forEach((f, i) =>
-    playTone(f, 0.5, "sine", 0.09, i * 0.22));
-  setTimeout(() => {
-    if (soundOn && !playing) {
-      musicStep = 0;
-      startMusic();
-    }
-  }, 2000);
-}
-
-function playLoseSound() {
-  ensureAudio();
-  [440, 392, 330, 262, 196].forEach((f, i) =>
-    playTone(f, 0.45, mode === "retro" ? "square" : "sawtooth", 0.12, i * 0.18));
-}
-function playLaunchSound() {
-  ensureAudio();
-  if (mode === "retro") { playTone(523, 0.25, "square", 0.1); return; }
-  [262, 330, 392, 523].forEach((f, i) =>
-    playTone(f, 0.2, "triangle", 0.1, i * 0.12));
-}
-const EAT_SCALE = [523, 587, 659, 698, 784, 880, 988, 1047, 1175, 1319];
-let comboNote = 0;
-function playEatNote() {
-  playTone(EAT_SCALE[Math.min(comboNote, EAT_SCALE.length - 1)],
-    0.12, mode === "retro" ? "square" : "sine");
-  comboNote = Math.min(comboNote + 1, EAT_SCALE.length - 1);
-}
+// ==================== ЗВУК ====================
+let audioCtx=null;
+function ensureAudio(){if(!audioCtx){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume().catch(()=>{})}
+function playTone(freq,dur,type="sine",vol=.12,when=0){
+  if(!soundOn||!audioCtx)return;
+  try{const t=audioCtx.currentTime+when,o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(audioCtx.destination);
+    o.start(t);o.stop(t+dur)}catch(e){}}
+const MELODY=[262,330,392,330,523,392,330,262,294,349,440,349,587,440,349,294,262,330,392,330,523,392,659,523,349,294,247,294,196,0,0,0];
+const BASS=[131,0,0,0,165,0,0,0,131,0,0,0,196,0,0,0,131,0,0,0,165,0,0,0,175,0,0,0,131,0,0,0];
+const MELODY4=[220,262,330,440,330,262,220,0,247,294,370,494,370,294,247,0,220,262,330,440,523,440,330,262,294,247,220,196,220,0,0,0];
+const BASS4=[110,0,0,0,131,0,0,0,110,0,0,0,165,0,0,0,110,0,0,0,131,0,0,0,147,0,0,0,110,0,0,0];
+const MELODY_RETRO=[523,0,392,0,330,392,440,392,330,0,294,0,262,0,294,330,392,0,440,0,523,440,392,330,294,330,392,294,262,0,0,0];
+const BEAT=240;let musicTimer=null,musicStep=0;
+function startMusic(){if(!soundOn||musicTimer)return;ensureAudio();musicStep=0;
+  musicTimer=setInterval(()=>{let mel,bas,type,bassType;
+    if(mode==="retro"){mel=MELODY_RETRO;bas=null;type="square";bassType="square"}
+    else if(mode==="4d"||mode==="ultra"){mel=MELODY4;bas=BASS4;type="triangle";bassType="sine"}
+    else{mel=MELODY;bas=BASS;type="triangle";bassType="sine"}
+    const m=mel[musicStep%mel.length],b=bas?bas[musicStep%bas.length]:0;
+    if(m)playTone(m,.3,type,.05);if(b)playTone(b,.6,bassType,.06);musicStep++},BEAT)}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}}
+function playLevelFanfare(){ensureAudio();
+  [523,659,784,1047].forEach((f,i)=>playTone(f,.35,"triangle",.13,i*.2))}
+function playFinalFanfare(){ensureAudio(); // торжественный звук за 1000 уровень
+  [523,659,784,1047,784,1047,1319,1568,1319,1568,2093].forEach((f,i)=>playTone(f,.5,"triangle",.14,i*.28));
+  [262,330,392,523,392,523,659,784,659,784,1047].forEach((f,i)=>playTone(f,.6,"sine",.09,i*.28))}
+function playLoseSound(){ensureAudio();
+  [440,392,330,262,196].forEach((f,i)=>playTone(f,.45,mode==="retro"?"square":"sawtooth",.12,i*.18))}
+function playLaunchSound(){ensureAudio();
+  if(mode==="retro"){playTone(523,.25,"square",.1);return}
+  [262,330,392,523].forEach((f,i)=>playTone(f,.2,"triangle",.1,i*.12))}
+const EAT_SCALE=[523,587,659,698,784,880,988,1047,1175,1319];let comboNote=0;
+function playEatNote(){playTone(EAT_SCALE[Math.min(comboNote,EAT_SCALE.length-1)],.12,mode==="retro"?"square":"sine");
+  comboNote=Math.min(comboNote+1,EAT_SCALE.length-1)}
 
 // ==================== ОБУЧЕНИЕ ====================
-let tutorial = false, tutIndex = -1, tutTimer = null;
-const tutSteps = [
-  "Шаг 1 из 7: нажми <b>⬆⬅➡⬇</b> — змейка поползёт",
-  "Шаг 2 из 7: доберись до <b>яблока</b> — за него дают 10 очков",
-  "Шаг 3 из 7: следи за <b>бонусами</b>: 🌟 +50, ❄️ заморозка, 👻 сквозь хвост, 🧲 магнит. 🍏 — плохое!",
-  "Шаг 4 из 7: не врезайся в <b>стенку</b> и <b>хвост</b> — конец игры",
-  "Шаг 5 из 7: нажми <b>⏸</b> — это пауза",
-  "Шаг 6 из 7: каждые 100 очков поле <b>сжимается</b> — держись!",
-  "Шаг 7 из 7: цель — <b>1000 очков</b> и ПОБЕДА. Удачи!"
-];
-function showTutStep() {
-  tutBar.innerHTML = tutSteps[tutIndex];
-  tutBar.style.display = "block";
-}
-function tutNext() {
-  clearTimeout(tutTimer);
-  tutIndex++;
-  if (tutIndex < tutSteps.length) {
-    showTutStep();
-    if (tutIndex >= 3) tutTimer = setTimeout(tutNext, 6000);
-  } else {
-    tutBar.innerHTML = "🎉 <b>Обучение пройдено! Играй!</b>";
-    tutTimer = setTimeout(() => { tutBar.style.display = "none"; }, 3000);
-    tutorial = false;
-  }
-}
-function startTutorial() {
-  tutorial = true; tutIndex = -1;
-  gameStart();
-  tutNext();
-}
-function tutAdvanceOnTurn() { if (tutorial && tutIndex === 0) tutNext(); }
-function tutAdvanceOnEat()  { if (tutorial && tutIndex === 1) tutNext(); }
+let tutorial=false,tutIndex=-1,tutTimer=null;
+const tutSteps=["Шаг 1 из 7: нажми <b>⬆⬅➡⬇</b> — змейка поползёт",
+"Шаг 2 из 7: доберись до <b>яблока</b> — за него дают 10 очков",
+"Шаг 3 из 7: следи за <b>бонусами</b>: 🌟 +50, ❄️ заморозка, 👻 сквозь хвост, 🧲 магнит. 🍏 — плохое!",
+"Шаг 4 из 7: не врезайся в <b>стенку</b> и <b>хвост</b> — конец игры",
+"Шаг 5 из 7: нажми <b>⏸</b> — это пауза",
+"Шаг 6 из 7: <b>уровни</b> — набери нужные очки и откроется следующий",
+"Шаг 7 из 7: цель — <b>1000 уровней</b>! Удачи!"];
+function showTutStep(){tutBar.innerHTML=tutSteps[tutIndex];tutBar.style.display="block"}
+function tutNext(){clearTimeout(tutTimer);tutIndex++;
+  if(tutIndex<tutSteps.length){showTutStep();if(tutIndex>=3)tutTimer=setTimeout(tutNext,6000)}
+  else{tutBar.innerHTML="🎉 <b>Обучение пройдено! Играй!</b>";
+    tutTimer=setTimeout(()=>{tutBar.style.display="none"},3000);tutorial=false}}
+function startTutorial(){tutorial=true;tutIndex=-1;gameStart(false,unlockedLevel);tutNext()}
+function tutAdvanceOnTurn(){if(tutorial&&tutIndex===0)tutNext()}
+function tutAdvanceOnEat(){if(tutorial&&tutIndex===1)tutNext()}
 
 // ==================== СОСТОЯНИЕ ИГРЫ ====================
-const MIN_W = 10;
-let W = 20, H = 20;
-let snake, direction, score = 0, speed, playing = false, paused = false;
-let lastStep = 0, launching = false, launchStart = 0;
-const LAUNCH_TIME = 1400;
-let pendingDir = null;
-let justWrapped = false;
-
-let bonus = null, bonusMesh = null, nextBonusAt = 0;
-let boss = null, bossMesh = null;
-let frozenUntil = 0, ghostUntil = 0, magnetUntil = 0;
-let bossSpawned = false;
-let obstacles = [];
-let nightFlag = false;
+const MIN_W=10;let W=20,H=20;
+let snake,direction,score=0,speed,playing=false,paused=false;
+let lastStep=0,launching=false,launchStart=0;const LAUNCH_TIME=1400;
+let pendingDir=null,justWrapped=false;
+let bonus=null,bonusMesh=null,nextBonusAt=0,boss=null,bossMesh=null;
+let frozenUntil=0,ghostUntil=0,magnetUntil=0,bossSpawned=false,obstacles=[],nightFlag=false;
 
 // ==================== ИМЯ ИГРОКА ====================
-// Имя: буквы ЛЮБОГО языка (русский, английский, белорусский, китайский,
-// японский и все остальные), цифры, пробелы, дефис и апостроф.
-// Символы (! @ # % ^ & * ? и прочие), эмодзи, пробел по краям — запрещены.
-// Проверка безопасна для старых браузеров: если юникод-классы не
-// поддерживаются, включается запасной список диапазонов букв.
-
-let LETTER_RE = null, MARK_RE = null;
-try {
-  LETTER_RE = new RegExp("\\p{L}", "u"); // буква любого языка мира
-  MARK_RE   = new RegExp("\\p{M}", "u"); // диакритические знаки
-} catch (e) { /* старый браузер — используем диапазоны ниже */ }
-
-function isLetterChar(ch) {
-  if (LETTER_RE) {
-    return LETTER_RE.test(ch) || (MARK_RE && MARK_RE.test(ch));
-  }
-  // Запасной вариант: буквы по диапазонам кодов юникода
-  const c = ch.codePointAt(0);
-  return (
-    (c >= 0x41   && c <= 0x5A)   ||  // английские A–Z
-    (c >= 0x61   && c <= 0x7A)   ||  // английские a–z
-    (c >= 0x00C0 && c <= 0x024F) ||  // европейские буквы с диакритикой (é, ñ, ö...)
-    (c >= 0x0370 && c <= 0x03FF) ||  // греческие
-    (c >= 0x0400 && c <= 0x04FF) ||  // русские, белорусские (Ў і Ё), украинские и др. кириллица
-    (c >= 0x0531 && c <= 0x058F) ||  // армянские
-    (c >= 0x0590 && c <= 0x05FF) ||  // иврит
-    (c >= 0x0600 && c <= 0x06FF) ||  // арабские
-    (c >= 0x0900 && c <= 0x097F) ||  // деванагари (хинди)
-    (c >= 0x0E00 && c <= 0x0E7F) ||  // тайские
-    (c >= 0x1E00 && c <= 0x1EFF) ||  // вьетнамские и др.
-    (c >= 0x3040 && c <= 0x30FF) ||  // японские хирагана и катакана
-    (c >= 0x4E00 && c <= 0x9FFF) ||  // китайские иероглифы
-    (c >= 0xAC00 && c <= 0xD7AF)     // корейские
-  );
-}
-
-function isDigitChar(ch) {
-  return /[0-9]/.test(ch);
-}
-
-function nameValid(name) {
-  for (const ch of name) {
-    if (ch === " ") continue;
-    if (ch === "-" ) continue;   // дефис: Анна-Марія
-    if (ch === "'" ) continue;   // апостроф: Зор'яна
-    if (ch === "’") continue;    // типографский апостроф с клавиатуры iPhone
-    if (!isLetterChar(ch) && !isDigitChar(ch)) return false;
-  }
-  // край имени не должен начинаться или заканчиваться дефисом, апострофом или пробелом
-  const edge = "- '’";
-  if (edge.includes(name[0]) || edge.includes(name[name.length - 1])) return false;
-  return name.length > 0;
-}
-
-// Флаг переименования: имя вводится один раз, но его можно сменить
-let renaming = false;
-
-function showNameFlow() {
-  if (playerName) {
-    showScreen("menu");
-    return;
-  }
-  showScreen("name");
-}
-function saveNewName() {
-  const input = document.getElementById("newName");
-  const err = document.getElementById("nameErr");
-  // несколько пробелов подряд превращаем в один, края обрезаем
-  const val = input.value.trim().replace(/ {2,}/g, " ");
-  if (!nameValid(val)) {
-    err.textContent = "Только буквы, цифры, пробелы, дефис и апостроф, без знаков и эмодзи";
-    playTone(220, 0.2, "sawtooth", 0.08);
-    return;
-  }
-  const wasRenaming = renaming;
-  playerName = val.slice(0, 24);
-  store.set("snakePlayerName", playerName);
-  err.textContent = "";
-  renaming = false;
-  document.getElementById("btnNameSave").textContent = "✅ СОХРАНИТЬ И ИГРАТЬ";
-  document.getElementById("greetLine").textContent =
-    "Привет, " + playerName + "! Живая змейка ждёт";
-  ensureAudio();
-  playTone(880, 0.15, "triangle", 0.1);
-  playTone(1175, 0.25, "triangle", 0.1, 0.12);
-  if (wasRenaming) {
-    updateSettingsUI();
-    showScreen("settings");
-  } else {
-    flashMessage("Привет, <b>" + playerName + "</b>! 🎉");
-    showScreen("menu");
-  }
-}
-document.getElementById("btnNameSave").addEventListener("click", saveNewName);
-document.getElementById("newName").addEventListener("keydown", e => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    saveNewName();
-  }
-});
+// Буквы ЛЮБОГО языка (\p{L}), цифры, пробелы, дефис, апостроф (для белорусского).
+// Знаки и эмодзи запрещены; пробел/дефис/апостроф не на краях имени.
+let LETTER_RE=null,MARK_RE=null;
+try{LETTER_RE=new RegExp("\\p{L}","u");MARK_RE=new RegExp("\\p{M}","u")}catch(e){}
+function isLetterChar(ch){
+  if(LETTER_RE)return LETTER_RE.test(ch)||(MARK_RE&&MARK_RE.test(ch));
+  const c=ch.codePointAt(0);
+  return(c>=0x41&&c<=0x5A)||(c>=0x61&&c<=0x7A)||(c>=0x00C0&&c<=0x024F)||(c>=0x0370&&c<=0x03FF)||
+    (c>=0x0400&&c<=0x04FF)||(c>=0x0531&&c<=0x058F)||(c>=0x0590&&c<=0x05FF)||(c>=0x0600&&c<=0x06FF)||
+    (c>=0x0900&&c<=0x097F)||(c>=0x0E00&&c<=0x0E7F)||(c>=0x1E00&&c<=0x1EFF)||
+    (c>=0x3040&&c<=0x30FF)||(c>=0x4E00&&c<=0x9FFF)||(c>=0xAC00&&c<=0xD7AF)}
+function isDigitChar(ch){return/[0-9]/.test(ch)}
+function nameValid(name){for(const ch of name){
+    if(ch===" "||ch==="-"||ch==="'"||ch==="’")continue;
+    if(!isLetterChar(ch)&&!isDigitChar(ch))return false}
+  const edge="- '’";
+  if(edge.includes(name[0])||edge.includes(name[name.length-1]))return false;
+  return name.length>0}
+let renaming=false;
+function showNameFlow(){if(playerName){showScreen("menu");return}showScreen("name")}
+function saveNewName(){const input=document.getElementById("newName"),err=document.getElementById("nameErr");
+  const val=input.value.trim().replace(/ {2,}/g," ");
+  if(!nameValid(val)){err.textContent="Только буквы, цифры, пробелы, дефис и апостроф, без знаков и эмодзи";
+    playTone(220,.2,"sawtooth",.08);return}
+  const wasRenaming=renaming;
+  playerName=val.slice(0,24);store.set("snakePlayerName",playerName);
+  err.textContent="";renaming=false;
+  document.getElementById("btnNameSave").textContent="✅ СОХРАНИТЬ И ИГРАТЬ";
+  document.getElementById("greetLine").textContent="Привет, "+playerName+"! Живая змейка ждёт";
+  ensureAudio();playTone(880,.15,"triangle",.1);playTone(1175,.25,"triangle",.1,.12);
+  if(wasRenaming){updateSettingsUI();showScreen("settings")}
+  else{flashMessage("Привет, <b>"+playerName+"</b>! 🎉");showScreen("menu")}}
+document.getElementById("btnNameSave").addEventListener("click",saveNewName);
+document.getElementById("newName").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){e.preventDefault();saveNewName()}});
 
 // ==================== 3D / 4D / 2.0 МИР ====================
-if (HAS_3D) {
-try {
-  scene3 = new THREE.Scene();
-  scene3.background = new THREE.Color(0x87ceeb);
-  scene3.fog = new THREE.Fog(0x87ceeb, 40, 90);
-
-  camera3 = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 200);
-  renderer3d = new THREE.WebGLRenderer({ antialias: true });
-  renderer3d.setSize(innerWidth, innerHeight);
-  renderer3d.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer3d.shadowMap.enabled = true;
-  renderer3d.shadowMap.type = THREE.PCFSoftShadowMap;
+if(HAS_3D){
+try{
+  scene3=new THREE.Scene();
+  scene3.background=new THREE.Color(0x87ceeb);
+  scene3.fog=new THREE.Fog(0x87ceeb,40,90);
+  camera3=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,200);
+  renderer3d=new THREE.WebGLRenderer({antialias:true});
+  renderer3d.setSize(innerWidth,innerHeight);
+  renderer3d.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer3d.shadowMap.enabled=true;renderer3d.shadowMap.type=THREE.PCFSoftShadowMap;
   document.body.appendChild(renderer3d.domElement);
-
-  hemiLight = new THREE.HemisphereLight(0xbfe8ff, 0x3a6b2a, 0.9);
-  scene3.add(hemiLight);
-  sunLight = new THREE.DirectionalLight(0xfff3d6, 1.0);
-  sunLight.position.set(15, 25, 10);
-  sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
-  sunLight.shadow.camera.left = -20; sunLight.shadow.camera.right = 20;
-  sunLight.shadow.camera.top = 20; sunLight.shadow.camera.bottom = -20;
-  scene3.add(sunLight);
-
-  // Палитры земли: зима — белая, лето — зелёная, дождь — мокрая тёмная
-  const PALETTE_SNOW  = ["#f7fafc", "#eef3f8", "#e4ebf3", "#ffffff", "#dfe7ef"];
-  const PALETTE_GRASS = ["#4c9a3f", "#3f8a34", "#57ad48", "#63b855", "#448a3a", "#6fc061"];
-  const PALETTE_WET   = ["#3a7a30", "#31692a", "#458a38", "#4f9a40", "#2c5c26", "#57a349"];
-
-  function makeGroundTexture(palette) {
-    const c = document.createElement("canvas");
-    c.width = c.height = 256;
-    const g = c.getContext("2d");
-    g.fillStyle = palette[0];
-    g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 900; i++) {
-      g.fillStyle = palette[Math.floor(Math.random() * palette.length)];
-      g.fillRect(Math.random() * 256, Math.random() * 256,
-        2 + Math.random() * 4, 1 + Math.random() * 3);
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(6, 6);
-    return tex;
-  }
-
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(60, 60),
-    new THREE.MeshStandardMaterial({ map: makeGroundTexture(PALETTE_GRASS), roughness: 1 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene3.add(ground);
-
-  // Зима — весь мир белый: земля в снегу, цветы спрятаны.
-  // Ясно — лето: зелёная трава и цветы. Дождь — мокрая тёмная зелень.
-  applyGroundStyle = function() {
-    const palette =
-      weather === "snow" ? PALETTE_SNOW :
-      weather === "rain" ? PALETTE_WET : PALETTE_GRASS;
+  hemiLight=new THREE.HemisphereLight(0xbfe8ff,0x3a6b2a,.9);scene3.add(hemiLight);
+  sunLight=new THREE.DirectionalLight(0xfff3d6,1);sunLight.position.set(15,25,10);
+  sunLight.castShadow=true;sunLight.shadow.mapSize.set(2048,2048);
+  sunLight.shadow.camera.left=-20;sunLight.shadow.camera.right=20;
+  sunLight.shadow.camera.top=20;sunLight.shadow.camera.bottom=-20;scene3.add(sunLight);
+  // Палитры: зима белая, лето зелёное, дождь тёмный
+  const PAL_SNOW=["#f7fafc","#eef3f8","#e4ebf3","#ffffff","#dfe7ef"];
+  const PAL_GRASS=["#4c9a3f","#3f8a34","#57ad48","#63b855","#448a3a","#6fc061"];
+  const PAL_WET=["#3a7a30","#31692a","#458a38","#4f9a40","#2c5c26","#57a349"];
+  function makeGround(pal){const c=document.createElement("canvas");c.width=c.height=256;
+    const g=c.getContext("2d");g.fillStyle=pal[0];g.fillRect(0,0,256,256);
+    for(let i=0;i<900;i++){g.fillStyle=pal[Math.floor(Math.random()*pal.length)];
+      g.fillRect(Math.random()*256,Math.random()*256,2+Math.random()*4,1+Math.random()*3)}
+    const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(6,6);return tex}
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),
+    new THREE.MeshStandardMaterial({map:makeGround(PAL_GRASS),roughness:1}));
+  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene3.add(ground);
+  applyGroundStyle=function(){ // зима — весь мир белый, лето — зелёный
+    const pal=weather==="snow"?PAL_SNOW:weather==="rain"?PAL_WET:PAL_GRASS;
     ground.material.map.dispose();
-    ground.material = new THREE.MeshStandardMaterial({
-      map: makeGroundTexture(palette), roughness: 1 });
-    if (flowerGroup) flowerGroup.visible = (weather !== "snow");
-  };
-
-  fenceMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.8 });
-  const fenceGroup = new THREE.Group();
-  scene3.add(fenceGroup);
-  rebuildFence = function() {
-    while (fenceGroup.children.length) {
-      const m = fenceGroup.children.pop();
-      m.geometry.dispose();
-    }
-    function rail(x1, z1, x2, z2) {
-      const len = Math.hypot(x2 - x1, z2 - z1);
-      const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.12, 0.08), fenceMat);
-      m.position.set((x1 + x2) / 2, 0.45, (z1 + z2) / 2);
-      m.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
-      fenceGroup.add(m);
-    }
-    rail(-W/2, -H/2, W/2, -H/2);
-    rail(-W/2, H/2, W/2, H/2);
-    rail(-W/2, -H/2, -W/2, H/2);
-    rail(W/2, -H/2, W/2, H/2);
-    [[-W/2,-H/2],[W/2,-H/2],[-W/2,H/2],[W/2,H/2]].forEach(p => {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.8, 0.18), fenceMat);
-      post.position.set(p[0], 0.4, p[1]);
-      fenceGroup.add(post);
-    });
-  };
-
-  const obstacleGroup = new THREE.Group();
-  scene3.add(obstacleGroup);
-  rebuildRocks = function() {
-    while (obstacleGroup.children.length) {
-      const m = obstacleGroup.children.pop();
-      m.geometry.dispose();
-    }
-    obstacles.forEach(o => {
-      const rock = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.42, 0),
-        new THREE.MeshStandardMaterial({ color: 0x6d6d6d, roughness: 1 }));
-      const p = toWorld(o);
-      rock.position.set(p.x, 0.35, p.z);
-      rock.rotation.set(Math.random(), Math.random(), Math.random());
-      rock.castShadow = true;
-      obstacleGroup.add(rock);
-    });
-  };
-
-  function addTree(x, z, scale, foliage) {
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18*scale, 0.25*scale, 1.2*scale, 8),
-      new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.9 }));
-    trunk.position.set(x, 0.6*scale, z);
-    trunk.castShadow = true;
-    scene3.add(trunk);
-    const crown = new THREE.Mesh(
-      new THREE.SphereGeometry(0.9*scale, 12, 12),
-      new THREE.MeshStandardMaterial({ color: foliage, roughness: 0.9 }));
-    crown.position.set(x, 1.5*scale, z);
-    crown.scale.y = 1.2;
-    crown.castShadow = true;
-    scene3.add(crown);
-  }
-  const flowerColors = [0xff69b4, 0xffd700, 0xff4500, 0x9370db, 0xff8c00];
-  const flowerGroup = new THREE.Group(); // зима: группа прячется — мир весь белый
-  scene3.add(flowerGroup);
-  function addFlower(x, z, color) {
-    const stem = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.02, 0.02, 0.25, 5),
-      new THREE.MeshStandardMaterial({ color: 0x2e7d32 }));
-    stem.position.set(x, 0.12, z);
-    flowerGroup.add(stem);
-    const petal = new THREE.Mesh(
-      new THREE.SphereGeometry(0.08, 8, 8),
-      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.15 }));
-    petal.position.set(x, 0.27, z);
-    flowerGroup.add(petal);
-  }
-  for (let i = 0; i < 26; i++) {
-    const side = Math.floor(Math.random() * 4);
-    let x, z;
-    if (side === 0) { x = -28 + Math.random()*56; z = -28 + Math.random()*9; }
-    if (side === 1) { x = -28 + Math.random()*56; z = 19 + Math.random()*9; }
-    if (side === 2) { x = -28 + Math.random()*9; z = -28 + Math.random()*56; }
-    if (side === 3) { x = 19 + Math.random()*9; z = -28 + Math.random()*56; }
-    if (side === 0 || side === 1) { if (Math.abs(x) < 11) continue; }
-    else { if (Math.abs(z) < 11) continue; }
-    const greens = [0x2e7d32, 0x388e3c, 0x43a047, 0x1b5e20, 0xe07b39];
-    addTree(x, z, 0.8 + Math.random()*1.2, greens[Math.floor(Math.random()*greens.length)]);
-  }
-  for (let i = 0; i < 25; i++)
-    addFlower(-W/2 + 1 + Math.random()*(W-2), -H/2 + 1 + Math.random()*(H-2),
-      flowerColors[Math.floor(Math.random()*flowerColors.length)]);
-
-  for (let i = 0; i < 6; i++) {
-    const cloud = new THREE.Group();
-    for (let j = 0; j < 4; j++) {
-      const puff = new THREE.Mesh(
-        new THREE.SphereGeometry(1 + Math.random(), 8, 8),
-        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }));
-      puff.position.set(j*1.3 - 2, Math.random()*0.4, Math.random()*0.8);
-      cloud.add(puff);
-    }
-    cloud.position.set(-25 + Math.random()*50, 9 + Math.random()*4, -25 + Math.random()*50);
-    scene3.add(cloud);
-    clouds.push(cloud);
-  }
-
-  let weatherGroup = null;
-  rebuildWeather = function() {
-    if (weatherGroup) {
-      scene3.remove(weatherGroup);
-      weatherGroup.traverse(m => { if (m.geometry) m.geometry.dispose(); });
-    }
-    weatherGroup = new THREE.Group();
-    scene3.add(weatherGroup);
-    if (weather === "rain") {
-      const rainMat = new THREE.MeshBasicMaterial({ color: 0x9fc8ff, transparent: true, opacity: 0.55 });
-      for (let i = 0; i < 110; i++) {
-        const drop = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.1, 0.03), rainMat);
-        drop.position.set(-22 + Math.random()*44, Math.random()*14, -22 + Math.random()*44);
-        weatherGroup.add(drop);
-      }
-    } else if (weather === "snow") {
-      const snowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
-      for (let i = 0; i < 90; i++) {
-        const flake = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), snowMat);
-        flake.position.set(-22 + Math.random()*44, Math.random()*14, -22 + Math.random()*44);
-        flake.userData.ph = Math.random() * 6.28;
-        weatherGroup.add(flake);
-      }
-    }
-  };
-  updateWeather3d = function(now) {
-    if (!weatherGroup) return;
-    weatherGroup.children.forEach(p => {
-      if (weather === "rain") {
-        p.position.y -= 0.45;
-        if (p.position.y < 0) p.position.y = 14;
-      } else if (weather === "snow") {
-        p.position.y -= 0.06;
-        p.position.x += Math.sin(now * 0.001 + p.userData.ph) * 0.006;
-        if (p.position.y < 0) p.position.y = 14;
-      }
-    });
-  };
-
-  const wingColors = [0xff69b4, 0xffd700, 0x9370db, 0xff4500, 0x00e5ff, 0xffd700, 0xff69b4, 0x9370db];
-  for (let i = 0; i < 8; i++) {
-    const b = new THREE.Group();
-    const wm = new THREE.MeshStandardMaterial({
-      color: wingColors[i], side: THREE.DoubleSide,
-      emissive: wingColors[i], emissiveIntensity: 0.2 });
-    const w1 = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.35), wm);
-    w1.position.x = -0.12;
-    const w2 = w1.clone(); w2.position.x = 0.12;
-    b.add(w1, w2);
-    scene3.add(b);
-    butterflies.push({ g: b, w1, w2,
-      r: 5 + Math.random()*6, a: Math.random()*Math.PI*2,
-      h: 1.5 + Math.random()*2, sp: 0.3 + Math.random()*0.4 });
-  }
-
-  toWorld = (c) => new THREE.Vector3(c.x - W/2 + 0.5, 0, c.y - H/2 + 0.5);
-
-  headMatRef = new THREE.MeshStandardMaterial({ color: 0x4caf50, roughness: 0.5, transparent: true });
-  headGroup = new THREE.Group();
-  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 24), headMatRef);
-  headMesh.scale.set(1, 0.9, 1.25);
-  headMesh.castShadow = true;
-  headGroup.add(headMesh);
-  [-0.16, 0.16].forEach(dx => {
-    const eye = new THREE.Mesh(
-      new THREE.SphereGeometry(0.1, 12, 12),
-      new THREE.MeshStandardMaterial({ color: 0xffd54f }));
-    eye.position.set(dx, 0.16, -0.28);
-    headGroup.add(eye);
-    const pupil = new THREE.Mesh(
-      new THREE.SphereGeometry(0.045, 8, 8),
-      new THREE.MeshStandardMaterial({ color: 0x111111 }));
-    pupil.position.set(dx, 0.17, -0.36);
-    headGroup.add(pupil);
-  });
-  tongue = new THREE.Mesh(
-    new THREE.BoxGeometry(0.06, 0.02, 0.45),
-    new THREE.MeshStandardMaterial({ color: 0xff1744 }));
-  tongue.position.set(0, 0.02, -0.65);
-  headGroup.add(tongue);
-  scene3.add(headGroup);
-
-  bodyMatRef = new THREE.MeshStandardMaterial({
-    color: 0x3d9e46, roughness: 0.45, metalness: 0.05, transparent: true });
-  let bodyMesh = null;
-  const BODY_RADIUS = 0.3;
-  const TRAIL_STEP = 0.04;
-  trail = [];
-
-  seedTrail = function() {
-    trail.length = 0;
-    const start = toWorld(snake[0]);
-    for (let i = 0; i < 20; i++)
-      trail.push(new THREE.Vector3(
-        start.x - direction.x * i * TRAIL_STEP, 0.3,
-        start.z - direction.y * i * TRAIL_STEP));
-  };
-  trimTrail = function(bodyLen) {
-    let total = 0;
-    for (let i = 1; i < trail.length; i++) total += trail[i].distanceTo(trail[i-1]);
-    while (total > bodyLen && trail.length > 3) {
-      total -= trail[trail.length-1].distanceTo(trail[trail.length-2]);
-      trail.pop();
-    }
-  };
-  function taperTube(geo, curve, tubularSegs, radialSegs) {
-    const pos = geo.attributes.position;
-    const perRing = radialSegs + 1;
-    for (let ring = 0; ring <= tubularSegs; ring++) {
-      const t = ring / tubularSegs;
-      const k = Math.max(0, (t - 0.55) / 0.45);
-      const f = 1 - 0.75 * Math.pow(k, 1.4);
-      const center = curve.getPointAt(t);
-      for (let v = ring*perRing; v < (ring+1)*perRing; v++) {
-        pos.setXYZ(v,
-          center.x + (pos.getX(v) - center.x) * f,
-          center.y + (pos.getY(v) - center.y) * f,
-          center.z + (pos.getZ(v) - center.z) * f);
-      }
-    }
-    pos.needsUpdate = true;
-  }
-  updateBody3d = function(now, needUpdate) {
-    if (trail.length < 3) return;
-    if (!needUpdate && bodyMesh) return;
-    const pts = [];
-    for (let i = 0; i < trail.length; i++) {
-      const p = trail[i];
-      let dx = 0, dz = 1;
-      if (i < trail.length - 1) { dx = trail[i+1].x - p.x; dz = trail[i+1].z - p.z; }
-      else if (i > 0) { dx = p.x - trail[i-1].x; dz = p.z - trail[i-1].z; }
-      const len = Math.hypot(dx, dz) || 1;
-      const px = -dz/len, pz = dx/len;
-      const amp = 0.14 * Math.min(1, i/4);
-      const wave = Math.sin(i*0.55 - now*0.006);
-      pts.push(new THREE.Vector3(p.x + px*wave*amp, 0.3, p.z + pz*wave*amp));
-    }
-    const curve = new THREE.CatmullRomCurve3(pts);
-    const tubularSegs = Math.min(pts.length * 3, 140);
-    const geo = new THREE.TubeGeometry(curve, tubularSegs, BODY_RADIUS, 12, false);
-    taperTube(geo, curve, tubularSegs, 12);
-    if (bodyMesh) {
-      bodyMesh.geometry.dispose();
-      bodyMesh.geometry = geo;
-    } else {
-      bodyMesh = new THREE.Mesh(geo, bodyMatRef);
-      bodyMesh.castShadow = true;
-      scene3.add(bodyMesh);
-    }
-  };
-
-  apple = new THREE.Group();
-  appleBodyRef = new THREE.MeshStandardMaterial({ color: 0xd32f2f, roughness: 0.3 });
-  const appleBody = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), appleBodyRef);
-  appleBody.castShadow = true;
-  apple.add(appleBody);
-  const leaf = new THREE.Mesh(
-    new THREE.ConeGeometry(0.1, 0.25, 6),
-    new THREE.MeshStandardMaterial({ color: 0x2e7d32 }));
-  leaf.position.set(0.08, 0.35, 0);
-  leaf.rotation.z = 0.6;
-  apple.add(leaf);
-  scene3.add(apple);
-
-  bonusMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.3, 12, 12),
-    new THREE.MeshStandardMaterial({ color: 0xffffff }));
-  bonusMesh.visible = false;
-  scene3.add(bonusMesh);
-
-  bossMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.55, 16, 16),
-    new THREE.MeshStandardMaterial({ color: 0xff3b3b, emissive: 0xff0000, emissiveIntensity: 0.4 }));
-  bossMesh.visible = false;
-  scene3.add(bossMesh);
-
-  const sparkles = [];
-  for (let i = 0; i < 30; i++) {
-    const s = new THREE.Mesh(
-      new THREE.SphereGeometry(0.07, 6, 6),
-      new THREE.MeshBasicMaterial({ color: 0xffd700, transparent: true }));
-    s.visible = false;
-    scene3.add(s);
-    sparkles.push({ m: s, life: 0, vy: 0 });
-  }
-  updateSparkles = function(now, isPlaying) {
-    if (isPlaying && mode === "ultra" && Math.random() < 0.35) {
-      const sp = sparkles.find(s => s.life <= 0);
-      if (sp) {
-        sp.m.position.copy(headGroup.position);
-        sp.m.position.x += (Math.random() - 0.5) * 0.6;
-        sp.m.position.z += (Math.random() - 0.5) * 0.6;
-        sp.m.position.y = 0.4 + Math.random() * 0.4;
-        sp.life = 1;
-        sp.vy = 0.02 + Math.random() * 0.03;
-      }
-    }
-    sparkles.forEach(sp => {
-      if (sp.life > 0) {
-        sp.life -= 0.02;
-        sp.m.position.y += sp.vy;
-        sp.m.scale.setScalar(Math.max(sp.life, 0.01));
-        sp.m.material.opacity = Math.max(sp.life, 0);
-        sp.m.visible = true;
-      } else {
-        sp.m.visible = false;
-      }
-    });
-  };
-
-  apply3dStyle = function() {
-    const ultraGold = (mode === "ultra");
-    if (ultraGold || skinName === "gold") {
-      headMatRef.color.set(0xffe066);
-      headMatRef.emissive.set(0xffc400);
-      headMatRef.emissiveIntensity = 0.5;
-      headMatRef.metalness = 0.6;
-      bodyMatRef.color.set(0xd4af37);
-      bodyMatRef.emissive.set(0x8a6d00);
-      bodyMatRef.emissiveIntensity = 0.35;
-      bodyMatRef.metalness = 0.7;
-    } else if (skinName === "snow") {
-      headMatRef.color.set(0xe3f2fd);
-      headMatRef.emissive.set(0x000000);
-      headMatRef.emissiveIntensity = 0;
-      headMatRef.metalness = 0.2;
-      bodyMatRef.color.set(0x90caf9);
-      bodyMatRef.emissive.set(0x000000);
-      bodyMatRef.emissiveIntensity = 0;
-      bodyMatRef.metalness = 0.2;
-    } else {
-      headMatRef.color.set(0x4caf50);
-      headMatRef.emissive.set(0x000000);
-      headMatRef.emissiveIntensity = 0;
-      headMatRef.metalness = 0;
-      bodyMatRef.color.set(0x3d9e46);
-      bodyMatRef.emissive.set(0x000000);
-      bodyMatRef.emissiveIntensity = 0;
-      bodyMatRef.metalness = 0.05;
-    }
-    if (skinName === "rainbow") {
-      headMatRef.metalness = 0.1;
-      bodyMatRef.metalness = 0.1;
-    }
-    appleBodyRef.color.set(ultraGold ? 0xffd700 : 0xd32f2f);
-    appleBodyRef.emissive.set(ultraGold ? 0xffa000 : 0x000000);
-    butterflies.forEach((b, i) => b.g.visible = ultraGold || i < 3);
-  };
-
-} catch (err) {
-  renderer3d = null;
-  if (mode !== "retro" && mode !== "2d") mode = "2d";
+    ground.material=new THREE.MeshStandardMaterial({map:makeGround(pal),roughness:1});
+    if(flowerGroup)flowerGroup.visible=(weather!=="snow")};
+  fenceMat=new THREE.MeshStandardMaterial({color:0x8b5a2b,roughness:.8});
+  const fenceGroup=new THREE.Group();scene3.add(fenceGroup);
+  rebuildFence=function(){while(fenceGroup.children.length){const m=fenceGroup.children.pop();m.geometry.dispose()}
+    function rail(x1,z1,x2,z2){const len=Math.hypot(x2-x1,z2-z1);
+      const m=new THREE.Mesh(new THREE.BoxGeometry(len,.12,.08),fenceMat);
+      m.position.set((x1+x2)/2,.45,(z1+z2)/2);m.rotation.y=-Math.atan2(z2-z1,x2-x1);fenceGroup.add(m)}
+    rail(-W/2,-H/2,W/2,-H/2);rail(-W/2,H/2,W/2,H/2);rail(-W/2,-H/2,-W/2,H/2);rail(W/2,-H/2,W/2,H/2);
+    [[-W/2,-H/2],[W/2,-H/2],[-W/2,H/2],[W/2,H/2]].forEach(p=>{
+      const post=new THREE.Mesh(new THREE.BoxGeometry(.18,.8,.18),fenceMat);
+      post.position.set(p[0],.4,p[1]);fenceGroup.add(post)})};
+  const obstacleGroup=new THREE.Group();scene3.add(obstacleGroup);
+  rebuildRocks=function(){while(obstacleGroup.children.length){const m=obstacleGroup.children.pop();m.geometry.dispose()}
+    obstacles.forEach(o=>{const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.42,0),
+      new THREE.MeshStandardMaterial({color:0x6d6d6d,roughness:1}));
+      const p=toWorld(o);rock.position.set(p.x,.35,p.z);
+      rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;obstacleGroup.add(rock)})};
+  function addTree(x,z,s,fol){const trunk=new THREE.Mesh(
+      new THREE.CylinderGeometry(.18*s,.25*s,1.2*s,8),
+      new THREE.MeshStandardMaterial({color:0x6b4423,roughness:.9}));
+    trunk.position.set(x,.6*s,z);trunk.castShadow=true;scene3.add(trunk);
+    const crown=new THREE.Mesh(new THREE.SphereGeometry(.9*s,12,12),
+      new THREE.MeshStandardMaterial({color:fol,roughness:.9}));
+    crown.position.set(x,1.5*s,z);crown.scale.y=1.2;crown.castShadow=true;scene3.add(crown)}
+  const flowerColors=[0xff69b4,0xffd700,0xff4500,0x9370db,0xff8c00];
+  const flowerGroup=new THREE.Group();scene3.add(flowerGroup);
+  for(let i=0;i<26;i++){const side=Math.floor(Math.random()*4);let x,z;
+    if(side===0){x=-28+Math.random()*56;z=-28+Math.random()*9}
+    if(side===1){x=-28+Math.random()*56;z=19+Math.random()*9}
+    if(side===2){x=-28+Math.random()*9;z=-28+Math.random()*56}
+    if(side===3){x=19+Math.random()*9;z=-28+Math.random()*56}
+    if(side<2){if(Math.abs(x)<11)continue}else if(Math.abs(z)<11)continue;
+    const greens=[0x2e7d32,0x388e3c,0x43a047,0x1b5e20,0xe07b39];
+    addTree(x,z,.8+Math.random()*1.2,greens[Math.floor(Math.random()*greens.length)])}
+  for(let i=0;i<25;i++){
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.25,5),
+      new THREE.MeshStandardMaterial({color:0x2e7d32}));
+    stem.position.set(-W/2+1+Math.random()*(W-2),.12,-H/2+1+Math.random()*(H-2));flowerGroup.add(stem);
+    const petal=new THREE.Mesh(new THREE.SphereGeometry(.08,8,8),
+      new THREE.MeshStandardMaterial({color:flowerColors[Math.floor(Math.random()*5)],emissive:0x000000}));
+    petal.position.copy(stem.position);petal.position.y=.27;flowerGroup.add(petal)}
+  for(let i=0;i<6;i++){const cloud=new THREE.Group();
+    for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1+Math.random(),8,8),
+      new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}));
+      puff.position.set(j*1.3-2,Math.random()*.4,Math.random()*.8);cloud.add(puff)}
+    cloud.position.set(-25+Math.random()*50,9+Math.random()*4,-25+Math.random()*50);
+    scene3.add(cloud);clouds.push(cloud)}
+  let weatherGroup=null;
+  rebuildWeather=function(){if(weatherGroup){scene3.remove(weatherGroup);
+      weatherGroup.traverse(m=>{if(m.geometry)m.geometry.dispose()})}
+    weatherGroup=new THREE.Group();scene3.add(weatherGroup);
+    if(weather==="rain"){const rm=new THREE.MeshBasicMaterial({color:0x9fc8ff,transparent:true,opacity:.55});
+      for(let i=0;i<110;i++){const d=new THREE.Mesh(new THREE.BoxGeometry(.03,1.1,.03),rm);
+        d.position.set(-22+Math.random()*44,Math.random()*14,-22+Math.random()*44);weatherGroup.add(d)}}
+    else if(weather==="snow"){const sm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9});
+      for(let i=0;i<90;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.07,6,6),sm);
+        f.position.set(-22+Math.random()*44,Math.random()*14,-22+Math.random()*44);
+        f.userData.ph=Math.random()*6.28;weatherGroup.add(f)}}};
+  updateWeather3d=function(now){if(!weatherGroup)return;
+    weatherGroup.children.forEach(p=>{
+      if(weather==="rain"){p.position.y-=.45;if(p.position.y<0)p.position.y=14}
+      else if(weather==="snow"){p.position.y-=.06;
+        p.position.x+=Math.sin(now*.001+p.userData.ph)*.006;
+        if(p.position.y<0)p.position.y=14}})};
+  const wingColors=[0xff69b4,0xffd700,0x9370db,0xff4500,0x00e5ff,0xffd700,0xff69b4,0x9370db];
+  for(let i=0;i<8;i++){const b=new THREE.Group();
+    const wm=new THREE.MeshStandardMaterial({color:wingColors[i],side:THREE.DoubleSide,
+      emissive:wingColors[i],emissiveIntensity:.2});
+    const w1=new THREE.Mesh(new THREE.PlaneGeometry(.25,.35),wm);w1.position.x=-.12;
+    const w2=w1.clone();w2.position.x=.12;b.add(w1,w2);scene3.add(b);
+    butterflies.push({g:b,w1,w2,r:5+Math.random()*6,a:Math.random()*Math.PI*2,
+      h:1.5+Math.random()*2,sp:.3+Math.random()*.4})}
+  toWorld=c=>new THREE.Vector3(c.x-W/2+.5,0,c.y-H/2+.5);
+  headMatRef=new THREE.MeshStandardMaterial({color:0x4caf50,roughness:.5,transparent:true});
+  headGroup=new THREE.Group();
+  const hm=new THREE.Mesh(new THREE.SphereGeometry(.42,24,24),headMatRef);
+  hm.scale.set(1,.9,1.25);hm.castShadow=true;headGroup.add(hm);
+  [-.16,.16].forEach(dx=>{
+    const eye=new THREE.Mesh(new THREE.SphereGeometry(.1,12,12),
+      new THREE.MeshStandardMaterial({color:0xffd54f}));
+    eye.position.set(dx,.16,-.28);headGroup.add(eye);
+    const pupil=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),
+      new THREE.MeshStandardMaterial({color:0x111111}));
+    pupil.position.set(dx,.17,-.36);headGroup.add(pupil)});
+  tongue=new THREE.Mesh(new THREE.BoxGeometry(.06,.02,.45),
+    new THREE.MeshStandardMaterial({color:0xff1744}));
+  tongue.position.set(0,.02,-.65);headGroup.add(tongue);scene3.add(headGroup);
+  bodyMatRef=new THREE.MeshStandardMaterial({color:0x3d9e46,roughness:.45,metalness:.05,transparent:true});
+  let bodyMesh=null;const BODY_RADIUS=.3,TRAIL_STEP=.04;trail=[];
+  seedTrail=function(){trail.length=0;const start=toWorld(snake[0]);
+    for(let i=0;i<20;i++)trail.push(new THREE.Vector3(
+      start.x-direction.x*i*TRAIL_STEP,.3,start.z-direction.y*i*TRAIL_STEP))};
+  trimTrail=function(bodyLen){let total=0;
+    for(let i=1;i<trail.length;i++)total+=trail[i].distanceTo(trail[i-1]);
+    while(total>bodyLen&&trail.length>3){
+      total-=trail[trail.length-1].distanceTo(trail[trail.length-2]);trail.pop()}};
+  function taperTube(geo,curve,segs,rad){const pos=geo.attributes.position,per=rad+1;
+    for(let r=0;r<=segs;r++){const t=r/segs,k=Math.max(0,(t-.55)/.45),f=1-.75*Math.pow(k,1.4);
+      const center=curve.getPointAt(t);
+      for(let v=r*per;v<(r+1)*per;v++)pos.setXYZ(v,
+        center.x+(pos.getX(v)-center.x)*f,
+        center.y+(pos.getY(v)-center.y)*f,
+        center.z+(pos.getZ(v)-center.z)*f)}
+    pos.needsUpdate=true}
+  updateBody3d=function(now,needUpdate){if(trail.length<3)return;
+    if(!needUpdate&&bodyMesh)return;
+    const pts=[];
+    for(let i=0;i<trail.length;i++){const p=trail[i];let dx=0,dz=1;
+      if(i<trail.length-1){dx=trail[i+1].x-p.x;dz=trail[i+1].z-p.z}
+      else if(i>0){dx=p.x-trail[i-1].x;dz=p.z-trail[i-1].z}
+      const len=Math.hypot(dx,dz)||1,px=-dz/len,pz=dx/len;
+      const amp=.14*Math.min(1,i/4),wave=Math.sin(i*.55-now*.006);
+      pts.push(new THREE.Vector3(p.x+px*wave*amp,.3,p.z+pz*wave*amp))}
+    const curve=new THREE.CatmullRomCurve3(pts);
+    const segs=Math.min(pts.length*3,140);
+    const geo=new THREE.TubeGeometry(curve,segs,BODY_RADIUS,12,false);
+    taperTube(geo,curve,segs,12);
+    if(bodyMesh){bodyMesh.geometry.dispose();bodyMesh.geometry=geo}
+    else{bodyMesh=new THREE.Mesh(geo,bodyMatRef);bodyMesh.castShadow=true;scene3.add(bodyMesh)}};
+  apple=new THREE.Group();
+  appleBodyRef=new THREE.MeshStandardMaterial({color:0xd32f2f,roughness:.3});
+  const ab=new THREE.Mesh(new THREE.SphereGeometry(.32,16,16),appleBodyRef);
+  ab.castShadow=true;apple.add(ab);
+  const leaf=new THREE.Mesh(new THREE.ConeGeometry(.1,.25,6),
+    new THREE.MeshStandardMaterial({color:0x2e7d32}));
+  leaf.position.set(.08,.35,0);leaf.rotation.z=.6;apple.add(leaf);scene3.add(apple);
+  bonusMesh=new THREE.Mesh(new THREE.SphereGeometry(.3,12,12),
+    new THREE.MeshStandardMaterial({color:0xffffff}));
+  bonusMesh.visible=false;scene3.add(bonusMesh);
+  bossMesh=new THREE.Mesh(new THREE.SphereGeometry(.55,16,16),
+    new THREE.MeshStandardMaterial({color:0xff3b3b,emissive:0xff0000,emissiveIntensity:.4}));
+  bossMesh.visible=false;scene3.add(bossMesh);
+  const sparkles=[];
+  for(let i=0;i<30;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.07,6,6),
+    new THREE.MeshBasicMaterial({color:0xffd700,transparent:true}));
+    s.visible=false;scene3.add(s);sparkles.push({m:s,life:0,vy:0})}
+  updateSparkles=function(now,isPlaying){
+    if(isPlaying&&mode==="ultra"&&Math.random()<.35){const sp=sparkles.find(s=>s.life<=0);
+      if(sp){sp.m.position.copy(headGroup.position);
+        sp.m.position.x+=(Math.random()-.5)*.6;sp.m.position.z+=(Math.random()-.5)*.6;
+        sp.m.position.y=.4+Math.random()*.4;sp.life=1;sp.vy=.02+Math.random()*.03}}
+    sparkles.forEach(sp=>{if(sp.life>0){sp.life-=.02;sp.m.position.y+=sp.vy;
+        sp.m.scale.setScalar(Math.max(sp.life,.01));
+        sp.m.material.opacity=Math.max(sp.life,0);sp.m.visible=true}
+      else sp.m.visible=false})};
+  apply3dStyle=function(){const ultraGold=(mode==="ultra");
+    if(ultraGold||skinName==="gold"){
+      headMatRef.color.set(0xffe066);headMatRef.emissive.set(0xffc400);
+      headMatRef.emissiveIntensity=.5;headMatRef.metalness=.6;
+      bodyMatRef.color.set(0xd4af37);bodyMatRef.emissive.set(0x8a6d00);
+      bodyMatRef.emissiveIntensity=.35;bodyMatRef.metalness=.7}
+    else if(skinName==="snow"){
+      headMatRef.color.set(0xe3f2fd);headMatRef.emissive.set(0x000000);
+      headMatRef.emissiveIntensity=0;headMatRef.metalness=.2;
+      bodyMatRef.color.set(0x90caf9);bodyMatRef.emissive.set(0x000000);
+      bodyMatRef.emissiveIntensity=0;bodyMatRef.metalness=.2}
+    else{headMatRef.color.set(0x4caf50);headMatRef.emissive.set(0x000000);
+      headMatRef.emissiveIntensity=0;headMatRef.metalness=0;
+      bodyMatRef.color.set(0x3d9e46);bodyMatRef.emissive.set(0x000000);
+      bodyMatRef.emissiveIntensity=0;bodyMatRef.metalness=.05}
+    if(skinName==="rainbow"){headMatRef.metalness=.1;bodyMatRef.metalness=.1}
+    appleBodyRef.color.set(ultraGold?0xffd700:0xd32f2f);
+    appleBodyRef.emissive.set(ultraGold?0xffa000:0x000000);
+    butterflies.forEach((b,i)=>b.g.visible=ultraGold||i<3)}
+}catch(err){renderer3d=null;if(mode!=="retro"&&mode!=="2d")mode="2d"}
 }
-}
-const USE_3D = HAS_3D && renderer3d !== null;
+const USE_3D=HAS_3D&&renderer3d!==null;
 
 // ==================== ЕДА, БОНУСЫ, КАМНИ ====================
 let food;
-function randCell() {
-  return { x: Math.floor(Math.random()*W), y: Math.floor(Math.random()*H) };
-}
-function cellFree(c) {
-  if (snake.some(s => s.x === c.x && s.y === c.y)) return false;
-  if (obstacles.some(o => o.x === c.x && o.y === c.y)) return false;
-  if (bonus && bonus.x === c.x && bonus.y === c.y) return false;
-  if (boss && boss.x === c.x && boss.y === c.y) return false;
-  return true;
-}
-// еда, бонусы и босс никогда не попадают в камень и в другие опасные клетки
-function spawnFood() {
-  if (!snake) return;
-  let f, tries = 0;
-  do {
-    f = randCell();
-    tries++;
-  } while (!cellFree(f) && tries < 400);
-  food = f;
-  if (USE_3D && apple) {
-    const p = toWorld(f);
-    apple.position.set(p.x, 0.35, p.z);
-  }
-}
-
-const BONUS_INFO = {
-  gold:   { ttl: 6000,  emoji: "🌟", color: 0xffd700 },
-  freeze: { ttl: 7000,  emoji: "❄️", color: 0x81d4fa },
-  ghost:  { ttl: 8000,  emoji: "👻", color: 0xf5f5f5 },
-  magnet: { ttl: 8000,  emoji: "🧲", color: 0xe53935 },
-  bad:    { ttl: 9000,  emoji: "🍏", color: 0x2e7d32 }
-};
-function maybeSpawnBonus(now) {
-  if (bonus || boss || now < nextBonusAt || !playing) return;
-  const roll = Math.random();
-  let type;
-  if (roll < 0.3) type = "gold";
-  else if (roll < 0.5) type = "freeze";
-  else if (roll < 0.68) type = "ghost";
-  else if (roll < 0.84) type = "magnet";
-  else type = "bad";
-  let c, tries = 0;
-  do { c = randCell(); tries++; } while (!cellFree(c) && tries < 200);
-  if (!cellFree(c)) return;
-  bonus = { type, x: c.x, y: c.y, until: now + BONUS_INFO[type].ttl };
-  if (USE_3D) {
-    bonusMesh.geometry.dispose();
-    if (type === "freeze") bonusMesh.geometry = new THREE.OctahedronGeometry(0.32, 0);
-    else if (type === "magnet") bonusMesh.geometry = new THREE.TorusGeometry(0.24, 0.09, 8, 16);
-    else bonusMesh.geometry = new THREE.SphereGeometry(0.3, 12, 12);
+function randCell(){return{x:Math.floor(Math.random()*W),y:Math.floor(Math.random()*H)}}
+function cellFree(c){
+  if(snake.some(s=>s.x===c.x&&s.y===c.y))return false;
+  if(obstacles.some(o=>o.x===c.x&&o.y===c.y))return false;
+  if(bonus&&bonus.x===c.x&&bonus.y===c.y)return false;
+  if(boss&&boss.x===c.x&&boss.y===c.y)return false;
+  return true}
+// еда, бонусы и босс никогда не попадают в камень
+function spawnFood(){if(!snake)return;let f,t=0;
+  do{f=randCell();t++}while(!cellFree(f)&&t<400);
+  food=f;
+  if(USE_3D&&apple){const p=toWorld(f);apple.position.set(p.x,.35,p.z)}}
+const BONUS_INFO={gold:{ttl:6000,emoji:"🌟",color:0xffd700},
+  freeze:{ttl:7000,emoji:"❄️",color:0x81d4fa},ghost:{ttl:8000,emoji:"👻",color:0xf5f5f5},
+  magnet:{ttl:8000,emoji:"🧲",color:0xe53935},bad:{ttl:9000,emoji:"🍏",color:0x2e7d32}};
+function maybeSpawnBonus(now){if(bonus||boss||now<nextBonusAt||!playing)return;
+  const roll=Math.random();let type;
+  if(roll<.3)type="gold";else if(roll<.5)type="freeze";
+  else if(roll<.68)type="ghost";else if(roll<.84)type="magnet";else type="bad";
+  let c,t=0;do{c=randCell();t++}while(!cellFree(c)&&t<200);
+  if(!cellFree(c))return;
+  bonus={type,x:c.x,y:c.y,until:now+BONUS_INFO[type].ttl};
+  if(USE_3D){bonusMesh.geometry.dispose();
+    if(type==="freeze")bonusMesh.geometry=new THREE.OctahedronGeometry(.32,0);
+    else if(type==="magnet")bonusMesh.geometry=new THREE.TorusGeometry(.24,.09,8,16);
+    else bonusMesh.geometry=new THREE.SphereGeometry(.3,12,12);
     bonusMesh.material.color.set(BONUS_INFO[type].color);
     bonusMesh.material.emissive.set(BONUS_INFO[type].color);
-    bonusMesh.material.emissiveIntensity = type === "ghost" ? 0.1 : 0.45;
-    bonusMesh.material.opacity = type === "ghost" ? 0.55 : 1;
-    bonusMesh.material.transparent = (type === "ghost");
-    const p = toWorld(c);
-    bonusMesh.position.set(p.x, 0.4, p.z);
-    bonusMesh.visible = true;
-  }
-  flashMessage("Появился бонус " + BONUS_INFO[type].emoji + "!");
-}
-function removeBonus() {
-  bonus = null;
-  if (USE_3D) bonusMesh.visible = false;
-}
-function maybeSpawnBoss(now) {
-  if (bossSpawned || boss || score < 100) return;
-  bossSpawned = true;
-  let c, tries = 0;
-  do { c = randCell(); tries++; } while (!cellFree(c) && tries < 200);
-  if (!cellFree(c)) { bossSpawned = false; return; }
-  boss = { x: c.x, y: c.y, hits: 0, until: now + 10000 };
-  if (USE_3D) {
-    const p = toWorld(c);
-    bossMesh.position.set(p.x, 0.55, p.z);
-    bossMesh.visible = true;
-  }
+    bonusMesh.material.emissiveIntensity=type==="ghost"?.1:.45;
+    bonusMesh.material.opacity=type==="ghost"?.55:1;
+    bonusMesh.material.transparent=(type==="ghost");
+    const p=toWorld(c);bonusMesh.position.set(p.x,.4,p.z);bonusMesh.visible=true}
+  flashMessage("Появился бонус "+BONUS_INFO[type].emoji+"!")}
+function removeBonus(){bonus=null;if(USE_3D)bonusMesh.visible=false}
+function maybeSpawnBoss(now){if(bossSpawned||boss||score<100)return;
+  bossSpawned=true;let c,t=0;do{c=randCell();t++}while(!cellFree(c)&&t<200);
+  if(!cellFree(c)){bossSpawned=false;return}
+  boss={x:c.x,y:c.y,hits:0,until:now+10000};
+  if(USE_3D){const p=toWorld(c);bossMesh.position.set(p.x,.55,p.z);bossMesh.visible=true}
   flashMessage("🍎 <b>БОСС-ЯБЛОКО!</b> Коснись 3 раза за 10 секунд");
-  playTone(196, 0.4, "sawtooth", 0.1);
-}
-function removeBoss() {
-  boss = null;
-  if (USE_3D) bossMesh.visible = false;
-}
+  playTone(196,.4,"sawtooth",.1)}
+function removeBoss(){boss=null;if(USE_3D)bossMesh.visible=false}
+// Камней всего ДВА, далеко от старта и друг от друга
+function generateObstacles(rng){obstacles=[];
+  if(!rocksOn&&!dailyRun)return;
+  const rand=rng||Math.random;let t=0;
+  while(obstacles.length<2&&t<300){t++;
+    const c=randCell();
+    if(Math.abs(c.x-10)<=3&&Math.abs(c.y-10)<=3)continue;
+    if(obstacles.some(o=>Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<4))continue;
+    obstacles.push(c)}
+  if(USE_3D)rebuildRocks()}
 
-// Камней теперь всего ДВА, далеко друг от друга и от старта —
-// играть легко, проиграть о камень почти невозможно.
-// Яблоко в камень всё равно не попадает: спавн проверяет obstacles.
-function generateObstacles(rng) {
-  obstacles = [];
-  if (!rocksOn && !dailyRun) return;
-  const rand = rng || Math.random;
-  const count = 2; // было 5–6, стало 2
-  let tries = 0;
-  while (obstacles.length < count && tries < 300) {
-    tries++;
-    const c = randCell();
-    // не ближе 3 клеток к стартовой зоне
-    if (Math.abs(c.x - 10) <= 3 && Math.abs(c.y - 10) <= 3) continue;
-    // не ближе 4 клеток к другому камню
-    if (obstacles.some(o => Math.abs(o.x - c.x) + Math.abs(o.y - c.y) < 4)) continue;
-    obstacles.push(c);
-  }
-  if (USE_3D) rebuildRocks();
-}
-
-// ==================== УРОВНИ: СЖАТИЕ ПОЛЯ ====================
-function applyLevel() {
-  while (W > MIN_W && Math.floor(score / 100) >= (20 - W) + 1) {
-    const nw = W - 1, nh = H - 1;
-    if (snake.some(s => s.x >= nw || s.y >= nh)) break;
-    W = nw; H = nh;
-    flashMessage("⚠️ Поле сжимается! Теперь " + W + "×" + H);
-    playTone(330, 0.25, "triangle", 0.1);
-    if (USE_3D) rebuildFence();
-    if (food.x >= W || food.y >= H) spawnFood();
-    if (bonus && (bonus.x >= W || bonus.y >= H)) removeBonus();
-    if (boss && (boss.x >= W || boss.y >= H)) removeBoss();
-  }
-}
+// ==================== СЖАТИЕ ПОЛЯ ====================
+function applyLevel(){while(W>MIN_W&&Math.floor(score/100)>=(20-W)+1){
+    const nw=W-1,nh=H-1;
+    if(snake.some(s=>s.x>=nw||s.y>=nh))break;
+    W=nw;H=nh;
+    flashMessage("⚠️ Поле сжимается! Теперь "+W+"×"+H);
+    playTone(330,.25,"triangle",.1);
+    if(USE_3D)rebuildFence();
+    if(food.x>=W||food.y>=H)spawnFood();
+    if(bonus&&(bonus.x>=W||bonus.y>=H))removeBonus();
+    if(boss&&(boss.x>=W||boss.y>=H))removeBoss()}}
 
 // ==================== ЛОГИКА ИГРЫ ====================
-function gameStart(isDaily) {
-  dailyRun = !!isDaily;
-  if (dailyRun) {
-    const done = JSON.parse(store.get("snakeDailyDone", "[]"));
-    dailyDone = done.includes(todaySeed());
-  }
-  W = 20; H = 20;
-  snake = [{ x: 10, y: 10 }];
-  direction = { x: 1, y: 0 };
-  pendingDir = null;
-  score = 0;
-  speed = SPEEDS[speedPref].start;
-  playing = false;
-  paused = false;
-  launching = true;
-  launchStart = performance.now();
-  justWrapped = false;
-  comboNote = 0;
-  bossSpawned = false;
-  frozenUntil = ghostUntil = magnetUntil = 0;
-  nextBonusAt = performance.now() + 9000;
-  removeBonus();
-  removeBoss();
-  nightFlag = false;
-
-  if (dailyRun) generateObstacles(mulberry32(todaySeed()));
+function gameStart(isDaily,level){
+  dailyRun=!!isDaily;
+  if(dailyRun){activeLevel=dailyLevelOf();
+    const done=JSON.parse(store.get("snakeDailyDone","[]"));
+    dailyDone=done.includes(todaySeed())}
+  else activeLevel=Math.min(MAX_LEVEL,Math.max(1,level||unlockedLevel));
+  levelTarget=levelTargetOf(activeLevel);
+  W=20;H=20;snake=[{x:10,y:10}];direction={x:1,y:0};pendingDir=null;
+  score=0;speed=SPEEDS[speedPref].start;
+  playing=false;paused=false;launching=true;launchStart=performance.now();
+  justWrapped=false;comboNote=0;bossSpawned=false;
+  frozenUntil=ghostUntil=magnetUntil=0;
+  nextBonusAt=performance.now()+9000;
+  removeBonus();removeBoss();nightFlag=false;
+  if(dailyRun)generateObstacles(mulberry32(todaySeed()));
   else generateObstacles();
+  if(USE_3D){apply3dStyle();updateFenceStyle();applyGroundStyle();rebuildFence();seedTrail()}
+  showScreen(null);playLaunchSound();spawnFood();updateHud();updateBuffsHud(0);
+  flashMessage(dailyRun?"📅 Вызов дня — уровень "+activeLevel+"! Набери "+levelTarget+" очков"
+    :"🎯 Уровень "+activeLevel+": набери "+levelTarget+" очков")}
 
-  if (USE_3D) {
-    apply3dStyle();
-    updateFenceStyle();
-    applyGroundStyle();
-    rebuildFence();
-    seedTrail();
-  }
+function updateFenceStyle(){if(!USE_3D)return;
+  if(deathless){fenceMat.color.set(0x9d4edd);fenceMat.emissive.set(0x9d4edd)}
+  else{fenceMat.color.set(0x8b5a2b);fenceMat.emissive.set(0x000000);
+    scene3.background.set(0x87ceeb);scene3.fog.color.copy(scene3.background);
+    sunLight.intensity=1;hemiLight.intensity=.9}}
 
-  showScreen(null);
-  playLaunchSound();
-  spawnFood();
-  updateHud();
-  updateBuffsHud(0);
-}
-
-function updateFenceStyle() {
-  if (!USE_3D) return;
-  if (deathless) {
-    fenceMat.color.set(0x9d4edd);
-    fenceMat.emissive.set(0x9d4edd);
-  } else {
-    fenceMat.color.set(0x8b5a2b);
-    fenceMat.emissive.set(0x000000);
-    scene3.background.set(0x87ceeb);
-    scene3.fog.color.copy(scene3.background);
-    sunLight.intensity = 1.0;
-    hemiLight.intensity = 0.9;
-  }
-}
-
-function step() {
-  const now = performance.now();
-
-  if (pendingDir) {
-    direction = pendingDir;
-    pendingDir = null;
-  }
-
-  let head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
-  let wrapped = false;
-
-  if (deathless) {
-    if (head.x < 0)      { head.x += W; wrapped = true; }
-    else if (head.x >= W){ head.x -= W; wrapped = true; }
-    if (head.y < 0)      { head.y += H; wrapped = true; }
-    else if (head.y >= H){ head.y -= H; wrapped = true; }
-  } else {
-    if (head.x < 0 || head.x >= W || head.y < 0 || head.y >= H) return die();
-    const hitRock = obstacles.some(o => o.x === head.x && o.y === head.y);
-    if (hitRock) return die();
-    const ghost = ghostUntil > now;
-    if (!ghost && snake.some(s => s.x === head.x && s.y === head.y)) return die();
-  }
-
+function step(){const now=performance.now();
+  if(pendingDir){direction=pendingDir;pendingDir=null}
+  const head={x:snake[0].x+direction.x,y:snake[0].y+direction.y};
+  let wrapped=false;
+  if(deathless){
+    if(head.x<0){head.x+=W;wrapped=true}else if(head.x>=W){head.x-=W;wrapped=true}
+    if(head.y<0){head.y+=H;wrapped=true}else if(head.y>=H){head.y-=H;wrapped=true}}
+  else{
+    if(head.x<0||head.x>=W||head.y<0||head.y>=H)return die();
+    if(obstacles.some(o=>o.x===head.x&&o.y===head.y))return die();
+    if(ghostUntil<=now&&snake.some(s=>s.x===head.x&&s.y===head.y))return die()}
   snake.unshift(head);
-
-  // хорошее яблоко: +10 очков
-  if (head.x === food.x && head.y === food.y) {
-    score += 10;
-    playEatNote();
-    updateHud();
-    applyLevel();
-    spawnFood();
-    speed = Math.max(SPEEDS[speedPref].min, speed - 3);
-    if (dailyRun && score >= 150 && !dailyDone) {
-      const done = JSON.parse(store.get("snakeDailyDone", "[]"));
-      done.push(todaySeed());
-      store.set("snakeDailyDone", JSON.stringify(done));
-      dailyDone = true;
-      unlockAch("daily");
-      flashMessage("📅 <b>Ежедневный вызов пройден!</b>");
-    }
-    if (score >= 50) unlockAch("score50");
-    if (score >= 100) unlockAch("score100");
-    if (snake.length >= 50) unlockAch("snake50");
-    maybeSpawnBoss(now);
-    tutAdvanceOnEat();
-  }
-
+  // яблоко: +10
+  if(head.x===food.x&&head.y===food.y){
+    score+=10;playEatNote();updateHud();applyLevel();spawnFood();
+    speed=Math.max(SPEEDS[speedPref].min,speed-3);
+    if(dailyRun&&score>=levelTarget&&!dailyDone){
+      const done=JSON.parse(store.get("snakeDailyDone","[]"));
+      done.push(todaySeed());store.set("snakeDailyDone",JSON.stringify(done));
+      dailyDone=true;unlockAch("daily")}
+    if(score>=50)unlockAch("score50");
+    if(score>=100)unlockAch("score100");
+    if(snake.length>=50)unlockAch("snake50");
+    maybeSpawnBoss(now);tutAdvanceOnEat();
+    if(score>=levelTarget)return levelCompleteGame()}
   // бонусы
-  if (bonus && head.x === bonus.x && head.y === bonus.y) {
-    const type = bonus.type;
-    if (type === "gold") {
-      score += 50;
-      updateHud();
-      applyLevel();
-      unlockAch("gold");
-      playTone(1047, 0.15, "triangle", 0.12);
-      playTone(1319, 0.25, "triangle", 0.12, 0.12);
-    } else if (type === "freeze") {
-      frozenUntil = now + 5000;
-      playTone(1200, 0.4, "sine", 0.1);
-    } else if (type === "ghost") {
-      ghostUntil = now + 6000;
-      playTone(392, 0.5, "sine", 0.1);
-    } else if (type === "magnet") {
-      magnetUntil = now + 8000;
-      playTone(660, 0.3, "triangle", 0.1);
-    } else if (type === "bad") {
-      score = Math.max(0, score - 20);
-      snake.pop(); snake.pop();
-      if (snake.length < 1) snake.push({ x: head.x, y: head.y });
-      updateHud();
-      flashMessage("🍏 Плохое яблоко! −20 очков");
-      playTone(196, 0.35, "sawtooth", 0.12);
-    }
-    removeBonus();
-    nextBonusAt = now + 15000 + Math.random() * 15000;
-  }
-  if (bonus && now > bonus.until) removeBonus();
-
+  if(bonus&&head.x===bonus.x&&head.y===bonus.y){
+    const type=bonus.type;
+    if(type==="gold"){score+=50;updateHud();applyLevel();unlockAch("gold");
+      playTone(1047,.15,"triangle",.12);playTone(1319,.25,"triangle",.12,.12)}
+    else if(type==="freeze"){frozenUntil=now+5000;playTone(1200,.4,"sine",.1)}
+    else if(type==="ghost"){ghostUntil=now+6000;playTone(392,.5,"sine",.1)}
+    else if(type==="magnet"){magnetUntil=now+8000;playTone(660,.3,"triangle",.1)}
+    else if(type==="bad"){score=Math.max(0,score-20);
+      snake.pop();snake.pop();
+      if(snake.length<1)snake.push({x:head.x,y:head.y});
+      updateHud();flashMessage("🍏 Плохое яблоко! −20 очков");playTone(196,.35,"sawtooth",.12)}
+    removeBonus();nextBonusAt=now+15000+Math.random()*15000;
+    if(score>=levelTarget)return levelCompleteGame()}
+  if(bonus&&now>bonus.until)removeBonus();
   // босс
-  if (boss && head.x === boss.x && head.y === boss.y) {
-    boss.hits++;
-    playTone(880 + boss.hits * 120, 0.15, "triangle", 0.12);
-    if (boss.hits >= 3) {
-      score += 80;
-      updateHud();
-      applyLevel();
-      unlockAch("boss");
+  if(boss&&head.x===boss.x&&head.y===boss.y){
+    boss.hits++;playTone(880+boss.hits*120,.15,"triangle",.12);
+    if(boss.hits>=3){score+=80;updateHud();applyLevel();unlockAch("boss");
       flashMessage("💥 <b>Босс побеждён! +80</b>");
-      playTone(784, 0.3, "triangle", 0.12);
-      playTone(1047, 0.4, "triangle", 0.12, 0.2);
+      playTone(784,.3,"triangle",.12);playTone(1047,.4,"triangle",.12,.2);
       removeBoss();
-    }
-  }
-  if (boss && now > boss.until) {
-    removeBoss();
-    flashMessage("Босс-яблоко убежало…");
-  }
+      if(score>=levelTarget)return levelCompleteGame()}}
+  if(boss&&now>boss.until){removeBoss();flashMessage("Босс-яблоко убежало…")}
+  // магнит: яблоко тянется, но не в камень
+  if(magnetUntil>now){const dx=head.x-food.x,dy=head.y-food.y,dist=Math.abs(dx)+Math.abs(dy);
+    if(dist>1&&dist<=4){
+      const tryX={x:food.x+Math.sign(dx),y:food.y},tryY={x:food.x,y:food.y+Math.sign(dy)};
+      const ok=c=>c.x>=0&&c.x<W&&c.y>=0&&c.y<H&&
+        !obstacles.some(o=>o.x===c.x&&o.y===c.y)&&!snake.some(s=>s.x===c.x&&s.y===c.y)&&
+        !(bonus&&bonus.x===c.x&&bonus.y===c.y)&&!(boss&&boss.x===c.x&&boss.y===c.y);
+      let moved=false;
+      if(Math.abs(dx)>=Math.abs(dy)&&Math.sign(dx)!==0&&ok(tryX)){food.x+=Math.sign(dx);moved=true}
+      else if(Math.sign(dy)!==0&&ok(tryY)){food.y+=Math.sign(dy);moved=true}
+      else if(Math.sign(dx)!==0&&ok(tryX)){food.x+=Math.sign(dx);moved=true}
+      if(moved&&USE_3D&&apple){const p=toWorld(food);apple.position.set(p.x,.35,p.z)}}}
+  if(!deathless)snake.pop();
+  else if(snake.length>1&&!(head.x===food.x&&head.y===food.y))snake.pop();
+  if(wrapped){if(USE_3D)seedTrail();justWrapped=true}
+  if((mode==="4d"||mode==="ultra")&&!nightFlag){
+    const k=.5-.5*Math.cos((now/30000)*Math.PI*2);
+    if(k<.2)nightFlag=true;else if(nightFlag)unlockAch("night")}}
 
-  // магнит: яблоко подтягивается, но только на безопасные клетки
-  if (magnetUntil > now) {
-    const dx = head.x - food.x, dy = head.y - food.y;
-    const dist = Math.abs(dx) + Math.abs(dy);
-    if (dist > 1 && dist <= 4) {
-      const tryX = { x: food.x + Math.sign(dx), y: food.y };
-      const tryY = { x: food.x, y: food.y + Math.sign(dy) };
-      const okCell = c =>
-        c.x >= 0 && c.x < W && c.y >= 0 && c.y < H &&
-        !obstacles.some(o => o.x === c.x && o.y === c.y) &&
-        !snake.some(s => s.x === c.x && s.y === c.y) &&
-        !(bonus && bonus.x === c.x && bonus.y === c.y) &&
-        !(boss && boss.x === c.x && boss.y === c.y);
-      let moved = false;
-      if (Math.abs(dx) >= Math.abs(dy) && Math.sign(dx) !== 0 && okCell(tryX)) {
-        food.x += Math.sign(dx); moved = true;
-      } else if (Math.sign(dy) !== 0 && okCell(tryY)) {
-        food.y += Math.sign(dy); moved = true;
-      } else if (Math.sign(dx) !== 0 && okCell(tryX)) {
-        food.x += Math.sign(dx); moved = true;
-      }
-      if (moved && USE_3D && apple) {
-        const p = toWorld(food);
-        apple.position.set(p.x, 0.35, p.z);
-      }
-    }
-  }
-
-  if (!deathless) snake.pop();
-  else {
-    if (snake.length > 1 && !((head.x === food.x && head.y === food.y))) snake.pop();
-  }
-
-  if (wrapped) {
-    if (USE_3D) seedTrail();
-    justWrapped = true;
-  }
-
-  // пережил ночь
-  if ((mode === "4d" || mode === "ultra") && !nightFlag) {
-    const k = 0.5 - 0.5 * Math.cos((now / 30000) * Math.PI * 2);
-    if (k < 0.2) nightFlag = true;
-    else if (nightFlag) unlockAch("night");
-  }
-
-  // ПОБЕДА: 1000 очков
-  if (score >= 1000) {
-    winGame();
-  }
-}
-
-// копим ВСЕГО после честного забега
-function addTotal() {
-  totalScore += score;
-  store.set("snakeTotalScore", String(totalScore));
-}
-
-function winGame() {
-  playing = false;
-  stopMusic();
+// Уровень пройден: запись навсегда в рейтинг, открываем следующий
+function levelCompleteGame(){
+  playing=false;stopMusic();
   document.body.classList.add("shake");
-  setTimeout(() => document.body.classList.remove("shake"), 500);
-  unlockAch("victory");
-  saveScore(score);
-  saveHistoryEntry(score);
-  addTotal();
-  if (playerName) saveToBoard(score);
-  const rank = getRank(score);
-  document.getElementById("winPlace").textContent =
-    "Ты набрал 1000 очков! Твоё место в таблице: " + rank;
-  renderWinBoard(score);
-  showScreen("win");
-  tutBar.style.display = "none";
-  tutorial = false;
-  playWinMusic();
-}
+  setTimeout(()=>document.body.classList.remove("shake"),500);
+  saveScore(score);saveHistoryEntry(score);addTotal();
+  if(playerName)saveToBoard(score,activeLevel);
+  if(activeLevel>=MAX_LEVEL){ // 1000 уровень — финал игры!
+    unlockAch("victory");
+    const rank=getRank(score);
+    document.getElementById("finalInfo").innerHTML=
+      "Уровень "+MAX_LEVEL+" пройден! Очки: "+score+
+      ". Твоё место: "+rank+" "+flagImgHtml(myCC);
+    renderFinalBoard(score);showScreen("final");playFinalFanfare();return}
+  if(activeLevel+1>unlockedLevel){
+    unlockedLevel=Math.min(MAX_LEVEL,activeLevel+1);
+    store.set("snakeUnlockedLevel",String(unlockedLevel))}
+  const rank=getRank(score);
+  document.getElementById("levelDoneInfo").textContent=
+    "Уровень "+activeLevel+" пройден! Очки: "+score;
+  document.getElementById("levelDonePlace").innerHTML=
+    "В рейтинге: место "+rank+" "+flagImgHtml(myCC)+" • Уровень "+activeLevel;
+  showScreen("level");playLevelFanfare()}
 
-function die() {
-  playing = false;
-  stopMusic();
-  playLoseSound();
+function addTotal(){totalScore+=score;store.set("snakeTotalScore",String(totalScore))}
+function die(){playing=false;stopMusic();playLoseSound();
   document.body.classList.add("shake");
-  setTimeout(() => document.body.classList.remove("shake"), 500);
-  endGame();
-}
+  setTimeout(()=>document.body.classList.remove("shake"),500);endGame()}
+function endGame(){const bestBefore=getBest();
+  if(deathless){showScreen("menu");updateHud();return}
+  saveScore(score);saveHistoryEntry(score);addTotal();
+  if(playerName)saveToBoard(score,activeLevel);
+  document.getElementById("overTitle").textContent="GAME OVER";
+  document.getElementById("finalScore").textContent=
+    "Твой счёт: "+score+" • Уровень "+activeLevel;
+  document.getElementById("overTotal").textContent="Всего накоплено: "+totalScore+" очков";
+  document.getElementById("overBest").textContent=
+    (score>bestBefore?"🎉 НОВЫЙ РЕКОРД!":"Рекорд: "+bestBefore+" очков");
+  showScreen("over");tutBar.style.display="none";tutorial=false}
 
-function endGame() {
-  const bestBefore = getBest();
-  if (deathless) {
-    showScreen("menu");
-    updateHud();
-    return;
-  }
-  saveScore(score);
-  saveHistoryEntry(score);
-  addTotal();
-  if (playerName) saveToBoard(score);
-  document.getElementById("overTitle").textContent = "GAME OVER";
-  document.getElementById("finalScore").textContent = "Твой счёт: " + score;
-  document.getElementById("overTotal").textContent =
-    "Всего накоплено: " + totalScore + " очков";
-  document.getElementById("overBest").textContent =
-    (score > bestBefore ? "🎉 НОВЫЙ РЕКОРД!" : "Рекорд: " + bestBefore + " очков");
-  showScreen("over");
-  tutBar.style.display = "none";
-  tutorial = false;
-}
+function togglePause(){if(!playing&&!paused)return;
+  if(paused){paused=false;playing=true;lastStep=performance.now();
+    showScreen(null);startMusic();playTone(600,.08)}
+  else{paused=true;playing=false;stopMusic();showScreen("pause");playTone(400,.08)}}
+function toggleFullscreen(){
+  if(!document.fullscreenElement&&document.documentElement.requestFullscreen)
+    document.documentElement.requestFullscreen().catch(()=>{});
+  else if(document.exitFullscreen)document.exitFullscreen()}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden&&playing&&!paused)togglePause()});
 
-function togglePause() {
-  if (!playing && !paused) return;
-  if (paused) {
-    paused = false; playing = true;
-    lastStep = performance.now();
-    showScreen(null);
-    startMusic();
-    playTone(600, 0.08);
-  } else {
-    paused = true; playing = false;
-    stopMusic();
-    showScreen("pause");
-    playTone(400, 0.08);
-  }
-}
-
-function toggleFullscreen() {
-  if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-    document.documentElement.requestFullscreen().catch(() => {});
-  } else if (document.exitFullscreen) {
-    document.exitFullscreen();
-  }
-}
-
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden && playing && !paused) togglePause();
-});
-
-function requestTurn(dir) {
-  if (!playing) return;
-  const base = pendingDir || direction;
-  if (dir.x === -base.x && dir.y === -base.y) return;
-  if (dir.x === base.x && dir.y === base.y) return;
-  pendingDir = dir;
-  tutAdvanceOnTurn();
-}
-
-const DIRS = {
-  up:    { x: 0, y: -1 },
-  down:  { x: 0, y: 1 },
-  left:  { x: -1, y: 0 },
-  right: { x: 1, y: 0 }
-};
-
-// --- Клавиатура (не мешает вводу имени) ---
-document.addEventListener("keydown", e => {
-  // Если курсор в поле ввода — игра не перехватывает клавиши:
-  // буквы, пробел и Enter набираются как обычно.
-  const tag = ((e.target && e.target.tagName) || "").toLowerCase();
-  if (tag === "input" || tag === "textarea") return;
-
-  if (e.code === "KeyF") { e.preventDefault(); toggleFullscreen(); return; }
-  if (e.code === "KeyP" || e.code === "Space" || e.code === "Escape") {
-    e.preventDefault();
-    togglePause();
-    return;
-  }
-  let dir = null;
-  if (e.code === "ArrowUp"    || e.code === "KeyW") dir = DIRS.up;
-  if (e.code === "ArrowDown"  || e.code === "KeyS") dir = DIRS.down;
-  if (e.code === "ArrowLeft"  || e.code === "KeyA") dir = DIRS.left;
-  if (e.code === "ArrowRight" || e.code === "KeyD") dir = DIRS.right;
-  if (!dir) return;
-  e.preventDefault();
-  requestTurn(dir);
-});
-
-document.querySelectorAll(".dpadBtn[data-dir]").forEach(btn => {
-  const fire = e => {
-    e.preventDefault();
-    requestTurn(DIRS[btn.dataset.dir]);
-  };
-  btn.addEventListener("pointerdown", fire);
-  btn.addEventListener("click", e => e.preventDefault());
-});
-document.getElementById("dpadPause").addEventListener("pointerdown", e => {
-  e.preventDefault();
-  togglePause();
-});
+function requestTurn(dir){if(!playing)return;
+  const base=pendingDir||direction;
+  if(dir.x===-base.x&&dir.y===-base.y)return;
+  if(dir.x===base.x&&dir.y===base.y)return;
+  pendingDir=dir;tutAdvanceOnTurn()}
+const DIRS={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
+// Клавиатура не мешает вводу имени
+document.addEventListener("keydown",e=>{
+  const tag=((e.target&&e.target.tagName)||"").toLowerCase();
+  if(tag==="input"||tag==="textarea")return;
+  if(e.code==="KeyF"){e.preventDefault();toggleFullscreen();return}
+  if(e.code==="KeyP"||e.code==="Space"||e.code==="Escape"){e.preventDefault();togglePause();return}
+  let dir=null;
+  if(e.code==="ArrowUp"||e.code==="KeyW")dir=DIRS.up;
+  if(e.code==="ArrowDown"||e.code==="KeyS")dir=DIRS.down;
+  if(e.code==="ArrowLeft"||e.code==="KeyA")dir=DIRS.left;
+  if(e.code==="ArrowRight"||e.code==="KeyD")dir=DIRS.right;
+  if(!dir)return;e.preventDefault();requestTurn(dir)});
+document.querySelectorAll(".dpadBtn[data-dir]").forEach(btn=>{
+  const fire=e=>{e.preventDefault();requestTurn(DIRS[btn.dataset.dir])};
+  btn.addEventListener("pointerdown",fire);
+  btn.addEventListener("click",e=>e.preventDefault())});
+document.getElementById("dpadPause").addEventListener("pointerdown",e=>{
+  e.preventDefault();togglePause()});
 
 // ==================== 2D-РИСОВАНИЕ ====================
-let trail2d = [];
-let drops2d = [], flakes2d = [];
-
-function ensure2dCanvas() {
-  if (cv2) return;
-  cv2 = document.createElement("canvas");
-  cv2.width = innerWidth; cv2.height = innerHeight;
-  cv2.style.cssText = "position:fixed;inset:0;z-index:1";
-  document.body.appendChild(cv2);
-  ctx2 = cv2.getContext("2d");
-  grassSpots = [];
-  // храним индекс оттенка, а палитру выбираем по погоде при рисовании
-  for (let i = 0; i < 400; i++)
-    grassSpots.push({ x: Math.random()*innerWidth, y: Math.random()*innerHeight,
-      cIdx: Math.floor(Math.random() * 5) });
-}
-
-function drawWeather2d(now) {
-  if (weather === "rain") {
-    if (drops2d.length < 90 && Math.random() < 0.5)
-      drops2d.push({ x: Math.random()*innerWidth, y: -10, v: 9 + Math.random()*5 });
-    ctx2.strokeStyle = "rgba(160,200,255,0.5)";
-    ctx2.lineWidth = 1.5;
-    drops2d.forEach(d => {
-      d.y += d.v;
-      ctx2.beginPath();
-      ctx2.moveTo(d.x, d.y);
-      ctx2.lineTo(d.x - 1.5, d.y + 12);
-      ctx2.stroke();
-    });
-    drops2d = drops2d.filter(d => d.y < innerHeight + 20);
-  } else if (weather === "snow") {
-    if (flakes2d.length < 70 && Math.random() < 0.4)
-      flakes2d.push({ x: Math.random()*innerWidth, y: -6, v: 0.7 + Math.random()*1.2, ph: Math.random()*6.28 });
-    ctx2.fillStyle = "rgba(255,255,255,0.85)";
-    flakes2d.forEach(f => {
-      f.y += f.v;
-      f.x += Math.sin(now * 0.001 + f.ph) * 0.7;
-      ctx2.beginPath();
-      ctx2.arc(f.x, f.y, 3, 0, Math.PI * 2);
-      ctx2.fill();
-    });
-    flakes2d = flakes2d.filter(f => f.y < innerHeight + 10);
-  }
-}
-
-function draw2d(now) {
-  ensure2dCanvas();
-  const cw = ctx2.canvas.width, ch = ctx2.canvas.height;
-  const CELL = Math.floor(Math.min(cw, ch) / 26);
-  const ox = (cw - W*CELL)/2, oy = (ch - H*CELL)/2;
-
-  if (mode === "retro") {
-    ctx2.fillStyle = "#001100";
-    ctx2.fillRect(0, 0, cw, ch);
-
-    ctx2.strokeStyle = "rgba(57,255,20,0.15)";
-    ctx2.lineWidth = 1;
-    for (let i = 0; i <= W; i++) {
-      ctx2.beginPath();
-      ctx2.moveTo(ox + i*CELL, oy);
-      ctx2.lineTo(ox + i*CELL, oy + H*CELL);
-      ctx2.stroke();
-    }
-    for (let j = 0; j <= H; j++) {
-      ctx2.beginPath();
-      ctx2.moveTo(ox, oy + j*CELL);
-      ctx2.lineTo(ox + W*CELL, oy + j*CELL);
-      ctx2.stroke();
-    }
-
-    ctx2.strokeStyle = deathless ? "#9d4edd" : "#39ff14";
-    ctx2.lineWidth = 4;
-    if (deathless) {
-      ctx2.shadowColor = "#9d4edd";
-      ctx2.shadowBlur = 10 + Math.sin(now/300) * 5;
-    }
-    ctx2.strokeRect(ox, oy, W*CELL, H*CELL);
-    ctx2.shadowBlur = 0;
-
-    ctx2.fillStyle = "#8a8a8a";
-    obstacles.forEach(o =>
-      ctx2.fillRect(ox + o.x*CELL + 4, oy + o.y*CELL + 4, CELL - 8, CELL - 8));
-
-    if (Math.floor(now / 300) % 2 === 0) {
-      ctx2.fillStyle = "#ff2222";
-      ctx2.fillRect(ox + food.x*CELL + 4, oy + food.y*CELL + 4, CELL - 8, CELL - 8);
-    }
-
-    snake.forEach((s, i) => {
-      ctx2.fillStyle = segColor2d(i, now);
-      ctx2.fillRect(ox + s.x*CELL + 2, oy + s.y*CELL + 2, CELL - 4, CELL - 4);
-    });
-
-    ctx2.fillStyle = "rgba(57,255,20,0.25)";
-    ctx2.font = "14px monospace";
-    ctx2.textAlign = "center";
-    ctx2.fillText("SNAKE v1.0", cw / 2, 40);
-    return;
-  }
-
-  const g = ctx2.createLinearGradient(0, 0, 0, ch);
-  if (weather === "rain") {
-    g.addColorStop(0, "#6b7f8e");
-    g.addColorStop(0.4, "#527a4d");
-    g.addColorStop(1, "#33592e");
-  } else if (weather === "snow") {
-    g.addColorStop(0, "#eef4fa");
-    g.addColorStop(0.4, "#e2ebf3");
-    g.addColorStop(1, "#d5e2ee");
-  } else {
-    g.addColorStop(0, "#87ceeb");
-    g.addColorStop(0.4, "#6fc061");
-    g.addColorStop(1, "#3f8a34");
-  }
-  ctx2.fillStyle = g;
-  ctx2.fillRect(0, 0, cw, ch);
-
-  // трава по погоде: зима — белые пятна, лето — зелёные, дождь — тёмные
-  const spotPalette = weather === "snow"
-    ? ["#ffffff", "#f2f6fa", "#e8eef5", "#f8fafc", "#dde7f0"]
-    : weather === "rain"
-    ? ["#3a7a30", "#31692a", "#458a38", "#4f9a40", "#57a349"]
-    : ["#3f8a34", "#57ad48", "#63b855", "#448a3a", "#6fc061"];
-  grassSpots.forEach(s => {
-    ctx2.fillStyle = spotPalette[s.cIdx % 5];
-    ctx2.fillRect(s.x, s.y, 4, 2);
-  });
-
+let trail2d=[],drops2d=[],flakes2d=[];
+function ensure2dCanvas(){if(cv2)return;
+  cv2=document.createElement("canvas");cv2.width=innerWidth;cv2.height=innerHeight;
+  cv2.style.cssText="position:fixed;inset:0;z-index:1";
+  document.body.appendChild(cv2);ctx2=cv2.getContext("2d");
+  grassSpots=[];
+  for(let i=0;i<400;i++)grassSpots.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,
+    cIdx:Math.floor(Math.random()*5)})}
+function drawWeather2d(now){
+  if(weather==="rain"){
+    if(drops2d.length<90&&Math.random()<.5)
+      drops2d.push({x:Math.random()*innerWidth,y:-10,v:9+Math.random()*5});
+    ctx2.strokeStyle="rgba(160,200,255,.5)";ctx2.lineWidth=1.5;
+    drops2d.forEach(d=>{d.y+=d.v;ctx2.beginPath();
+      ctx2.moveTo(d.x,d.y);ctx2.lineTo(d.x-1.5,d.y+12);ctx2.stroke()});
+    drops2d=drops2d.filter(d=>d.y<innerHeight+20)}
+  else if(weather==="snow"){
+    if(flakes2d.length<70&&Math.random()<.4)
+      flakes2d.push({x:Math.random()*innerWidth,y:-6,v:.7+Math.random()*1.2,ph:Math.random()*6.28});
+    ctx2.fillStyle="rgba(255,255,255,.85)";
+    flakes2d.forEach(f=>{f.y+=f.v;f.x+=Math.sin(now*.001+f.ph)*.7;
+      ctx2.beginPath();ctx2.arc(f.x,f.y,3,0,Math.PI*2);ctx2.fill()});
+    flakes2d=flakes2d.filter(f=>f.y<innerHeight+10)}}
+function draw2d(now){ensure2dCanvas();
+  const cw=ctx2.canvas.width,ch=ctx2.canvas.height;
+  const CELL=Math.floor(Math.min(cw,ch)/26);
+  const ox=(cw-W*CELL)/2,oy=(ch-H*CELL)/2;
+  if(mode==="retro"){
+    ctx2.fillStyle="#001100";ctx2.fillRect(0,0,cw,ch);
+    ctx2.strokeStyle="rgba(57,255,20,.15)";ctx2.lineWidth=1;
+    for(let i=0;i<=W;i++){ctx2.beginPath();ctx2.moveTo(ox+i*CELL,oy);
+      ctx2.lineTo(ox+i*CELL,oy+H*CELL);ctx2.stroke()}
+    for(let j=0;j<=H;j++){ctx2.beginPath();ctx2.moveTo(ox,oy+j*CELL);
+      ctx2.lineTo(ox+W*CELL,oy+j*CELL);ctx2.stroke()}
+    ctx2.strokeStyle=deathless?"#9d4edd":"#39ff14";ctx2.lineWidth=4;
+    if(deathless){ctx2.shadowColor="#9d4edd";ctx2.shadowBlur=10+Math.sin(now/300)*5}
+    ctx2.strokeRect(ox,oy,W*CELL,H*CELL);ctx2.shadowBlur=0;
+    ctx2.fillStyle="#8a8a8a";
+    obstacles.forEach(o=>ctx2.fillRect(ox+o.x*CELL+4,oy+o.y*CELL+4,CELL-8,CELL-8));
+    if(Math.floor(now/300)%2===0){ctx2.fillStyle="#ff2222";
+      ctx2.fillRect(ox+food.x*CELL+4,oy+food.y*CELL+4,CELL-8,CELL-8)}
+    snake.forEach((s,i)=>{ctx2.fillStyle=segColor2d(i,now);
+      ctx2.fillRect(ox+s.x*CELL+2,oy+s.y*CELL+2,CELL-4,CELL-4)});
+    ctx2.fillStyle="rgba(57,255,20,.25)";ctx2.font="14px monospace";
+    ctx2.textAlign="center";ctx2.fillText("SNAKE v1.0",cw/2,40);return}
+  const g=ctx2.createLinearGradient(0,0,0,ch);
+  if(weather==="rain"){g.addColorStop(0,"#6b7f8e");g.addColorStop(.4,"#527a4d");g.addColorStop(1,"#33592e")}
+  else if(weather==="snow"){g.addColorStop(0,"#eef4fa");g.addColorStop(.4,"#e2ebf3");g.addColorStop(1,"#d5e2ee")}
+  else{g.addColorStop(0,"#87ceeb");g.addColorStop(.4,"#6fc061");g.addColorStop(1,"#3f8a34")}
+  ctx2.fillStyle=g;ctx2.fillRect(0,0,cw,ch);
+  const spotPalette=weather==="snow"?["#ffffff","#f2f6fa","#e8eef5","#f8fafc","#dde7f0"]:
+    weather==="rain"?["#3a7a30","#31692a","#458a38","#4f9a40","#57a349"]:
+    ["#3f8a34","#57ad48","#63b855","#448a3a","#6fc061"];
+  grassSpots.forEach(s=>{ctx2.fillStyle=spotPalette[s.cIdx%5];ctx2.fillRect(s.x,s.y,4,2)});
   drawWeather2d(now);
-
   ctx2.save();
-  if (launching) {
-    ctx2.globalAlpha = 0.15 + 0.85 * Math.min((now - launchStart) / LAUNCH_TIME, 1);
-  }
-
-  if (deathless) {
-    ctx2.strokeStyle = "#9d4edd";
-    ctx2.shadowColor = "#9d4edd";
-    ctx2.shadowBlur = 12 + Math.sin(now/300) * 6;
-  } else {
-    ctx2.strokeStyle = weather === "clear" ? "#8b5a2b" : "#5d4a33";
-  }
-  ctx2.lineWidth = 6;
-  ctx2.strokeRect(ox, oy, W*CELL, H*CELL);
-  ctx2.shadowBlur = 0;
-
-  ctx2.fillStyle = "#6d6d6d";
-  obstacles.forEach(o => {
-    ctx2.beginPath();
-    ctx2.arc(ox + (o.x+0.5)*CELL, oy + (o.y+0.5)*CELL, CELL*0.38, 0, Math.PI*2);
-    ctx2.fill();
-  });
-
+  if(launching)ctx2.globalAlpha=.15+.85*Math.min((now-launchStart)/LAUNCH_TIME,1);
+  if(deathless){ctx2.strokeStyle="#9d4edd";ctx2.shadowColor="#9d4edd";
+    ctx2.shadowBlur=12+Math.sin(now/300)*6}
+  else ctx2.strokeStyle=weather==="clear"?"#8b5a2b":"#5d4a33";
+  ctx2.lineWidth=6;ctx2.strokeRect(ox,oy,W*CELL,H*CELL);ctx2.shadowBlur=0;
+  ctx2.fillStyle="#6d6d6d";
+  obstacles.forEach(o=>{ctx2.beginPath();
+    ctx2.arc(ox+(o.x+.5)*CELL,oy+(o.y+.5)*CELL,CELL*.38,0,Math.PI*2);ctx2.fill()});
   // тающий след за хвостом
-  const tail = snake[snake.length - 1];
-  trail2d.push({ x: ox + (tail.x+0.5)*CELL, y: oy + (tail.y+0.5)*CELL, t: now });
-  trail2d = trail2d.filter(p => now - p.t < 700);
-  trail2d.forEach(p => {
-    const age = (now - p.t) / 700;
-    ctx2.fillStyle = "rgba(255,255,255," + (0.25 * (1 - age)).toFixed(2) + ")";
-    ctx2.beginPath();
-    ctx2.arc(p.x, p.y, CELL * 0.18 * (1 - age * 0.5), 0, Math.PI*2);
-    ctx2.fill();
-  });
-
-  // босс-яблоко
-  if (boss) {
-    const pulse = 1 + Math.sin(now/120) * 0.12;
-    ctx2.font = (CELL * 1.15 * pulse) + "px monospace";
-    ctx2.textAlign = "center";
-    ctx2.textBaseline = "middle";
-    ctx2.fillText("🍎", ox + (boss.x+0.5)*CELL, oy + (boss.y+0.5)*CELL);
-    for (let h = 0; h < boss.hits; h++) {
-      ctx2.fillStyle = "#ffd700";
+  const tail=snake[snake.length-1];
+  trail2d.push({x:ox+(tail.x+.5)*CELL,y:oy+(tail.y+.5)*CELL,t:now});
+  trail2d=trail2d.filter(p=>now-p.t<700);
+  trail2d.forEach(p=>{const age=(now-p.t)/700;
+    ctx2.fillStyle="rgba(255,255,255,"+(.25*(1-age)).toFixed(2)+")";
+    ctx2.beginPath();ctx2.arc(p.x,p.y,CELL*.18*(1-age*.5),0,Math.PI*2);ctx2.fill()});
+  if(boss){const pulse=1+Math.sin(now/120)*.12;
+    ctx2.font=(CELL*1.15*pulse)+"px monospace";ctx2.textAlign="center";ctx2.textBaseline="middle";
+    ctx2.fillText("🍎",ox+(boss.x+.5)*CELL,oy+(boss.y+.5)*CELL);
+    for(let h=0;h<boss.hits;h++){ctx2.fillStyle="#ffd700";
       ctx2.beginPath();
-      ctx2.arc(ox + (boss.x+0.5)*CELL + (h - 1)*CELL*0.25,
-               oy + (boss.y - 0.35)*CELL, 4, 0, Math.PI*2);
-      ctx2.fill();
-    }
-  }
-
-  // еда
-  const pulse = 1 + Math.sin(now/300) * 0.15;
-  ctx2.font = (CELL * 0.85 * pulse) + "px monospace";
-  ctx2.textAlign = "center";
-  ctx2.textBaseline = "middle";
-  ctx2.fillText("🍎", ox + (food.x+0.5)*CELL, oy + (food.y+0.5)*CELL);
-
-  // бонус
-  if (bonus) {
-    ctx2.font = (CELL * 0.9) + "px monospace";
-    ctx2.fillText(BONUS_INFO[bonus.type].emoji,
-      ox + (bonus.x+0.5)*CELL, oy + (bonus.y+0.5)*CELL);
-  }
-
-  // змейка
-  const ghostNow = ghostUntil > now;
-  ctx2.save();
-  if (ghostNow) ctx2.globalAlpha = 0.55;
-  snake.forEach((s, i) => {
-    const wave = Math.sin(i*0.8 - now*0.006) * CELL*0.12;
-    const x = ox + (s.x+0.5)*CELL + wave*direction.y;
-    const y = oy + (s.y+0.5)*CELL - wave*direction.x;
-    ctx2.fillStyle = segColor2d(i, now);
-    ctx2.beginPath();
-    ctx2.arc(x, y, CELL*0.4, 0, Math.PI*2);
-    ctx2.fill();
-    if (i === 0) {
-      ctx2.fillStyle = "#ffd54f";
+      ctx2.arc(ox+(boss.x+.5)*CELL+(h-1)*CELL*.25,oy+(boss.y-.35)*CELL,4,0,Math.PI*2);ctx2.fill()}}
+  const pulse=1+Math.sin(now/300)*.15;
+  ctx2.font=(CELL*.85*pulse)+"px monospace";ctx2.textAlign="center";ctx2.textBaseline="middle";
+  ctx2.fillText("🍎",ox+(food.x+.5)*CELL,oy+(food.y+.5)*CELL);
+  if(bonus){ctx2.font=(CELL*.9)+"px monospace";
+    ctx2.fillText(BONUS_INFO[bonus.type].emoji,ox+(bonus.x+.5)*CELL,oy+(bonus.y+.5)*CELL)}
+  const ghostNow=ghostUntil>now;
+  ctx2.save();if(ghostNow)ctx2.globalAlpha=.55;
+  snake.forEach((s,i)=>{const wave=Math.sin(i*.8-now*.006)*CELL*.12;
+    const x=ox+(s.x+.5)*CELL+wave*direction.y,y=oy+(s.y+.5)*CELL-wave*direction.x;
+    ctx2.fillStyle=segColor2d(i,now);
+    ctx2.beginPath();ctx2.arc(x,y,CELL*.4,0,Math.PI*2);ctx2.fill();
+    if(i===0){ctx2.fillStyle="#ffd54f";
       ctx2.beginPath();
-      ctx2.arc(x + direction.y*CELL*0.25 - direction.x*CELL*0.12,
-               y + direction.x*CELL*0.25 + direction.y*CELL*0.12, CELL*0.09, 0, Math.PI*2);
-      ctx2.fill();
+      ctx2.arc(x+direction.y*CELL*.25-direction.x*CELL*.12,
+        y+direction.x*CELL*.25+direction.y*CELL*.12,CELL*.09,0,Math.PI*2);ctx2.fill();
       ctx2.beginPath();
-      ctx2.arc(x + direction.y*CELL*0.25 + direction.x*CELL*0.12,
-               y + direction.x*CELL*0.25 - direction.y*CELL*0.12, CELL*0.09, 0, Math.PI*2);
-      ctx2.fill();
-    }
-  });
+      ctx2.arc(x+direction.y*CELL*.25+direction.x*CELL*.12,
+        y+direction.x*CELL*.25-direction.y*CELL*.12,CELL*.09,0,Math.PI*2);ctx2.fill()}});
   ctx2.restore();
-
-  if (weather === "clear") {
-    ctx2.fillStyle = "rgba(255,255,255,0.85)";
-    for (let k = 0; k < 3; k++) {
-      const cx = ((0.1 + k*0.25 + (now/20000 + k) % 1 * 0.3) % 1) * cw;
-      ctx2.beginPath();
-      ctx2.arc(cx, ch*0.1, 30, 0, Math.PI*2);
-      ctx2.arc(cx + 28, ch*0.1 + 5, 24, 0, Math.PI*2);
-      ctx2.fill();
-    }
-  }
-
-  ctx2.restore();
-}
+  if(weather==="clear"){ctx2.fillStyle="rgba(255,255,255,.85)";
+    for(let k=0;k<3;k++){const cx=((.1+k*.25+(now/20000+k)%1*.3)%1)*cw;
+      ctx2.beginPath();ctx2.arc(cx,ch*.1,30,0,Math.PI*2);
+      ctx2.arc(cx+28,ch*.1+5,24,0,Math.PI*2);ctx2.fill()}}
+  ctx2.restore()}
 
 // ==================== ГЛАВНЫЙ ЦИКЛ ====================
-let targetRotY = 0;
-let dayColor = null, nightColor = null;
-if (USE_3D) {
-  dayColor = new THREE.Color(0x87ceeb);
-  nightColor = new THREE.Color(0x0a1033);
-}
-
-function onResize() {
-  if (USE_3D) {
-    camera3.aspect = innerWidth / innerHeight;
-    camera3.updateProjectionMatrix();
-    renderer3d.setSize(innerWidth, innerHeight);
-  }
-  if (cv2) { cv2.width = innerWidth; cv2.height = innerHeight; }
-}
-addEventListener("resize", onResize);
-document.addEventListener("fullscreenchange", onResize);
-
-function animate(now) {
-  requestAnimationFrame(animate);
-
-  if (!USE_3D || mode === "retro" || mode === "2d") {
-    if (launching) {
-      if (now - launchStart >= LAUNCH_TIME) {
-        launching = false;
-        playing = true;
-        lastStep = now;
-        startMusic();
-        updateDpadVisibility();
-      }
-    }
-    if (playing && now - lastStep >= speed * (frozenUntil > now ? 1.8 : 1)) {
-      lastStep = now;
-      step();
-      maybeSpawnBonus(now);
-    }
-    if (playing) updateBuffsHud(now);
-    draw2d(now);
-    return;
-  }
-
-  if (launching) {
-    const lt = Math.min((now - launchStart) / LAUNCH_TIME, 1);
-    const ease = 1 - Math.pow(1 - lt, 3);
-    const start = toWorld(snake[0]);
-    camera3.position.set(start.x, THREE.MathUtils.lerp(45, 16, ease),
-                         THREE.MathUtils.lerp(start.z + 40, start.z + 5, ease));
-    camera3.lookAt(start.x, 0, start.z);
-    renderer3d.render(scene3, camera3);
-    if (lt >= 1) {
-      launching = false;
-      playing = true;
-      lastStep = now;
-      startMusic();
-      updateDpadVisibility();
-    }
-    return;
-  }
-
-  if (playing && now - lastStep >= speed * (frozenUntil > now ? 1.8 : 1)) {
-    lastStep = now;
-    step();
-    maybeSpawnBonus(now);
-  }
-  if (playing) updateBuffsHud(now);
-
-  if (deathless) {
-    fenceMat.emissiveIntensity = 0.5 + 0.3 * Math.sin(now / 300);
-  }
-
-  const wf = weather === "rain" ? 0.65 : weather === "snow" ? 0.82 : 1;
-
-  if (mode === "4d" || mode === "ultra") {
-    const k = 0.5 - 0.5 * Math.cos((now / 30000) * Math.PI * 2);
-    if (weather === "clear") {
-      scene3.background.lerpColors(nightColor, dayColor, k);
-    } else {
-      const g = new THREE.Color(0x2b3a44);
-      scene3.background.lerpColors(nightColor, g, k);
-    }
+let targetRotY=0,dayColor=null,nightColor=null;
+if(USE_3D){dayColor=new THREE.Color(0x87ceeb);nightColor=new THREE.Color(0x0a1033)}
+function onResize(){if(USE_3D){camera3.aspect=innerWidth/innerHeight;
+    camera3.updateProjectionMatrix();renderer3d.setSize(innerWidth,innerHeight)}
+  if(cv2){cv2.width=innerWidth;cv2.height=innerHeight}}
+addEventListener("resize",onResize);
+document.addEventListener("fullscreenchange",onResize);
+function animate(now){requestAnimationFrame(animate);
+  if(!USE_3D||mode==="retro"||mode==="2d"){
+    if(launching&&now-launchStart>=LAUNCH_TIME){launching=false;playing=true;
+      lastStep=now;startMusic();updateDpadVisibility()}
+    if(playing&&now-lastStep>=speed*(frozenUntil>now?1.8:1)){
+      lastStep=now;step();maybeSpawnBonus(now)}
+    if(playing)updateBuffsHud(now);
+    draw2d(now);return}
+  if(launching){const lt=Math.min((now-launchStart)/LAUNCH_TIME,1);
+    const ease=1-Math.pow(1-lt,3),start=toWorld(snake[0]);
+    camera3.position.set(start.x,THREE.MathUtils.lerp(45,16,ease),
+      THREE.MathUtils.lerp(start.z+40,start.z+5,ease));
+    camera3.lookAt(start.x,0,start.z);
+    renderer3d.render(scene3,camera3);
+    if(lt>=1){launching=false;playing=true;lastStep=now;startMusic();updateDpadVisibility()}
+    return}
+  if(playing&&now-lastStep>=speed*(frozenUntil>now?1.8:1)){
+    lastStep=now;step();maybeSpawnBonus(now)}
+  if(playing)updateBuffsHud(now);
+  if(deathless)fenceMat.emissiveIntensity=.5+.3*Math.sin(now/300);
+  const wf=weather==="rain"?.65:weather==="snow"?.82:1;
+  if(mode==="4d"||mode==="ultra"){
+    const k=.5-.5*Math.cos((now/30000)*Math.PI*2);
+    if(weather==="clear")scene3.background.lerpColors(nightColor,dayColor,k);
+    else{const g=new THREE.Color(0x2b3a44);scene3.background.lerpColors(nightColor,g,k)}
     scene3.fog.color.copy(scene3.background);
-    sunLight.intensity = (0.35 + 0.75 * k) * wf;
-    hemiLight.intensity = (0.5 + 0.4 * k) * wf;
-  } else {
-    sunLight.intensity = 1.0 * wf;
-    hemiLight.intensity = 0.9 * wf;
-  }
-
-  const t = playing ? Math.min((now - lastStep) / speed, 1) : 0;
-  const prev0 = snake[1] || snake[0];
-  const headWorld = new THREE.Vector3(
-    THREE.MathUtils.lerp(prev0.x, snake[0].x, t) - W/2 + 0.5,
-    0.3,
-    THREE.MathUtils.lerp(prev0.y, snake[0].y, t) - H/2 + 0.5
-  );
-
-  if (playing && !justWrapped &&
-      (trail.length === 0 || headWorld.distanceTo(trail[0]) > 0.04)) {
+    sunLight.intensity=(.35+.75*k)*wf;hemiLight.intensity=(.5+.4*k)*wf}
+  else{sunLight.intensity=wf;hemiLight.intensity=.9*wf}
+  const t=playing?Math.min((now-lastStep)/speed,1):0;
+  const prev0=snake[1]||snake[0];
+  const headWorld=new THREE.Vector3(
+    THREE.MathUtils.lerp(prev0.x,snake[0].x,t)-W/2+.5,.3,
+    THREE.MathUtils.lerp(prev0.y,snake[0].y,t)-H/2+.5);
+  if(playing&&!justWrapped&&(trail.length===0||headWorld.distanceTo(trail[0])>.04))
     trail.unshift(headWorld.clone());
-  }
-  justWrapped = false;
-  trimTrail(Math.max(1.6, snake.length * 1.0));
-
-  if (trail.length && headGroup) {
+  justWrapped=false;
+  trimTrail(Math.max(1.6,snake.length));
+  if(trail.length&&headGroup){
     headGroup.position.copy(trail[0]);
-    const look = trail[Math.min(2, trail.length - 1)];
-    const wantRot = Math.atan2(-(trail[0].x - look.x), -(trail[0].z - look.z));
-    let d = wantRot - targetRotY;
-    while (d > Math.PI) d -= Math.PI * 2;
-    while (d < -Math.PI) d += Math.PI * 2;
-    const rotSmooth = 1 - Math.pow(0.85, (now - (animate.lastNow || now)) / 16.7);
-    targetRotY += d * Math.min(rotSmooth, 0.5);
-    headGroup.rotation.y = targetRotY;
-  }
-  animate.lastNow = now;
+    const look=trail[Math.min(2,trail.length-1)];
+    const wantRot=Math.atan2(-(trail[0].x-look.x),-(trail[0].z-look.z));
+    let d=wantRot-targetRotY;
+    while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;
+    const rs=1-Math.pow(.85,(now-(animate.lastNow||now))/16.7);
+    targetRotY+=d*Math.min(rs,.5);headGroup.rotation.y=targetRotY}
+  animate.lastNow=now;
+  if(skinName==="rainbow"){const hue=(now*.0002)%1;
+    headMatRef.color.setHSL(hue,.8,.55);bodyMatRef.color.setHSL((hue+.08)%1,.8,.45)}
+  const ghostNow=ghostUntil>now;
+  headMatRef.opacity=ghostNow?.55:1;bodyMatRef.opacity=ghostNow?.55:1;
+  tongue.visible=(now%2200)<300;
+  updateBody3d(now,playing);updateSparkles(now,playing);updateWeather3d(now);
+  apple.rotation.y+=.04;apple.position.y=.35+Math.sin(now/300)*.05;
+  if(bonusMesh.visible){bonusMesh.rotation.y+=.06;
+    bonusMesh.position.y=.4+Math.sin(now/250)*.06}
+  if(bossMesh.visible){bossMesh.scale.setScalar(1+Math.sin(now/120)*.1);bossMesh.rotation.y+=.02}
+  clouds.forEach((c,i)=>{c.position.x+=.004*(i%2?1:-1);
+    if(c.position.x>30)c.position.x=-30;if(c.position.x<-30)c.position.x=30});
+  butterflies.forEach(b=>{if(!b.g.visible)return;
+    b.a+=b.sp*.01;
+    b.g.position.set(Math.cos(b.a)*b.r,b.h+Math.sin(now/500)*.3,Math.sin(b.a)*b.r);
+    b.g.rotation.y=-b.a;
+    const flap=Math.sin(now*.02)*.9;b.w1.rotation.y=flap;b.w2.rotation.y=-flap});
+  const hx=headGroup.position.x,hz=headGroup.position.z;
+  camera3.position.lerp(new THREE.Vector3(hx,16,hz+5),.05);
+  camera3.lookAt(hx,0,hz-1);
+  renderer3d.render(scene3,camera3)}
 
-  if (skinName === "rainbow") {
-    const hue = (now * 0.0002) % 1;
-    headMatRef.color.setHSL(hue, 0.8, 0.55);
-    bodyMatRef.color.setHSL((hue + 0.08) % 1, 0.8, 0.45);
-  }
-  const ghostNow = ghostUntil > now;
-  headMatRef.opacity = ghostNow ? 0.55 : 1;
-  bodyMatRef.opacity = ghostNow ? 0.55 : 1;
-
-  tongue.visible = (now % 2200) < 300;
-  updateBody3d(now, playing);
-  updateSparkles(now, playing);
-  updateWeather3d(now);
-
-  apple.rotation.y += 0.04;
-  apple.position.y = 0.35 + Math.sin(now / 300) * 0.05;
-  if (bonusMesh.visible) {
-    bonusMesh.rotation.y += 0.06;
-    bonusMesh.position.y = 0.4 + Math.sin(now / 250) * 0.06;
-  }
-  if (bossMesh.visible) {
-    const s = 1 + Math.sin(now / 120) * 0.1;
-    bossMesh.scale.setScalar(s);
-    bossMesh.rotation.y += 0.02;
-  }
-
-  clouds.forEach((c, i) => {
-    c.position.x += 0.004 * (i % 2 ? 1 : -1);
-    if (c.position.x > 30) c.position.x = -30;
-    if (c.position.x < -30) c.position.x = 30;
-  });
-  butterflies.forEach(b => {
-    if (!b.g.visible) return;
-    b.a += b.sp * 0.01;
-    b.g.position.set(Math.cos(b.a)*b.r, b.h + Math.sin(now/500)*0.3, Math.sin(b.a)*b.r);
-    b.g.rotation.y = -b.a;
-    const flap = Math.sin(now * 0.02) * 0.9;
-    b.w1.rotation.y = flap;
-    b.w2.rotation.y = -flap;
-  });
-
-  const hx = headGroup.position.x, hz = headGroup.position.z;
-  camera3.position.lerp(new THREE.Vector3(hx, 16, hz + 5), 0.05);
-  camera3.lookAt(hx, 0, hz - 1);
-
-  renderer3d.render(scene3, camera3);
-}
-
-// ==================== КНОПКИ МЕНЮ ====================
-document.getElementById("btnPlay").addEventListener("click", () => {
-  tutorial = false;
-  tutBar.style.display = "none";
-  gameStart(false);
-});
-document.getElementById("btnDaily").addEventListener("click", () => {
-  tutorial = false;
-  tutBar.style.display = "none";
-  gameStart(true);
-  flashMessage(dailyDone
-    ? "📅 Вызов сегодня уже пройден — играем для fun!"
-    : "📅 Вызов: набери 150 очков за сегодня!");
-});
-document.getElementById("btnTutorial").addEventListener("click", startTutorial);
-document.getElementById("btnControls").addEventListener("click", () => showScreen("controls"));
-document.getElementById("btnSettings").addEventListener("click", () => {
-  updateSettingsUI();
-  showScreen("settings");
-});
-document.getElementById("btnBoard").addEventListener("click", () => {
-  renderBoard();
-  showScreen("board");
-});
-document.getElementById("btnBack1").addEventListener("click", () => showScreen("menu"));
-document.getElementById("btnBack2").addEventListener("click", () => showScreen("menu"));
-document.getElementById("btnBack3").addEventListener("click", () => showScreen("menu"));
-document.getElementById("btnResume").addEventListener("click", togglePause);
-document.getElementById("btnToMenu").addEventListener("click", () => {
-  paused = false; playing = false;
-  stopMusic();
-  updateHud();
-  showScreen("menu");
-});
-document.getElementById("btnAgain").addEventListener("click", () => {
-  tutorial = false; tutBar.style.display = "none";
-  gameStart(dailyRun);
-});
-document.getElementById("btnBoardFromOver").addEventListener("click", () => {
-  renderBoard();
-  showScreen("board");
-});
-document.getElementById("btnToMenu2").addEventListener("click", () => {
-  stopMusic();
-  updateHud();
-  showScreen("menu");
-});
-document.getElementById("btnWinAgain").addEventListener("click", () => {
-  stopMusic();
-  tutorial = false; tutBar.style.display = "none";
-  gameStart(false);
-});
-document.getElementById("btnWinMenu").addEventListener("click", () => {
-  stopMusic();
-  updateHud();
-  showScreen("menu");
-});
-document.getElementById("pauseBtn").addEventListener("click", togglePause);
-document.getElementById("fullscreenBtn").addEventListener("click", toggleFullscreen);
-
-// Смена имени: открываем экран имени с текущим значением,
-// после сохранения возвращаемся в настройки, очки не трогаем
-document.getElementById("btnRename").addEventListener("click", () => {
-  renaming = true;
-  document.getElementById("nameTitle").textContent = "ИЗМЕНИТЬ ИМЯ";
-  document.getElementById("nameSub").textContent =
+// ==================== КНОПКИ ====================
+document.getElementById("btnPlay").addEventListener("click",()=>{
+  tutorial=false;tutBar.style.display="none";
+  updateLevelGrid();showScreen("levels")});
+document.getElementById("btnLevelsBack").addEventListener("click",()=>showScreen("menu"));
+document.getElementById("btnDaily").addEventListener("click",()=>{
+  tutorial=false;tutBar.style.display="none";gameStart(true)});
+document.getElementById("btnTutorial").addEventListener("click",startTutorial);
+document.getElementById("btnControls").addEventListener("click",()=>showScreen("controls"));
+document.getElementById("btnSettings").addEventListener("click",()=>{
+  updateSettingsUI();showScreen("settings")});
+document.getElementById("btnBoard").addEventListener("click",()=>{
+  renderBoard();showScreen("board")});
+document.getElementById("btnBack1").addEventListener("click",()=>showScreen("menu"));
+document.getElementById("btnBack2").addEventListener("click",()=>showScreen("menu"));
+document.getElementById("btnBack3").addEventListener("click",()=>showScreen("menu"));
+document.getElementById("btnResume").addEventListener("click",togglePause);
+document.getElementById("btnToMenu").addEventListener("click",()=>{
+  paused=false;playing=false;stopMusic();updateHud();showScreen("menu")});
+document.getElementById("btnAgain").addEventListener("click",()=>{
+  tutorial=false;tutBar.style.display="none";gameStart(dailyRun,activeLevel)});
+document.getElementById("btnBoardFromOver").addEventListener("click",()=>{
+  renderBoard();showScreen("board")});
+document.getElementById("btnToMenu2").addEventListener("click",()=>{
+  stopMusic();updateHud();showScreen("menu")});
+document.getElementById("btnNextLevel").addEventListener("click",()=>{
+  tutorial=false;tutBar.style.display="none";gameStart(false,activeLevel+1)});
+document.getElementById("btnLevelMenu").addEventListener("click",()=>{
+  stopMusic();updateHud();showScreen("menu")});
+document.getElementById("btnFinalMenu").addEventListener("click",()=>{
+  stopMusic();updateHud();showScreen("menu")});
+document.getElementById("pauseBtn").addEventListener("click",togglePause);
+document.getElementById("fullscreenBtn").addEventListener("click",toggleFullscreen);
+document.getElementById("btnRename").addEventListener("click",()=>{
+  renaming=true;
+  document.getElementById("nameTitle").textContent="ИЗМЕНИТЬ ИМЯ";
+  document.getElementById("nameSub").textContent=
     "Новое имя заменит старое в будущих забегах. Очки и таблица не сбросятся";
-  document.getElementById("btnNameSave").textContent = "💾 СОХРАНИТЬ ИМЯ";
-  const input = document.getElementById("newName");
-  input.value = playerName;
-  showScreen("name");
-});
-
-document.querySelectorAll(".modeBtn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    setMode(btn.dataset.mode);
-    playTone(700, 0.08);
-  });
-});
-
-document.querySelectorAll(".speedBtn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    speedPref = btn.dataset.speed;
-    store.set("snakeSpeed", speedPref);
-    updateSettingsUI();
-    playTone(700, 0.08);
-  });
-});
-
-document.getElementById("btnDeaths").addEventListener("click", () => {
-  deathless = !deathless;
-  store.set("snakeDeathless", deathless ? "on" : "off");
+  document.getElementById("btnNameSave").textContent="💾 СОХРАНИТЬ ИМЯ";
+  document.getElementById("newName").value=playerName;showScreen("name")});
+document.querySelectorAll(".modeBtn").forEach(btn=>{
+  btn.addEventListener("click",()=>{setMode(btn.dataset.mode);playTone(700,.08)})});
+document.querySelectorAll(".speedBtn").forEach(btn=>{
+  btn.addEventListener("click",()=>{speedPref=btn.dataset.speed;
+    store.set("snakeSpeed",speedPref);updateSettingsUI();playTone(700,.08)})});
+document.getElementById("btnDeaths").addEventListener("click",()=>{
+  deathless=!deathless;store.set("snakeDeathless",deathless?"on":"off");
+  updateSettingsUI();updateFenceStyle();playTone(700,.08)});
+document.getElementById("btnRocks").addEventListener("click",()=>{
+  rocksOn=!rocksOn;store.set("snakeRocks",rocksOn?"on":"off");
+  updateSettingsUI();if(USE_3D)rebuildRocks();
+  if(obstacles.some(o=>o.x===food.x&&o.y===food.y))spawnFood();
+  if(bonus&&obstacles.some(o=>o.x===bonus.x&&o.y===bonus.y))removeBonus();
+  if(boss&&obstacles.some(o=>o.x===boss.x&&o.y===boss.y))removeBoss();
+  playTone(700,.08)});
+document.querySelectorAll(".weatherBtn").forEach(btn=>{
+  btn.addEventListener("click",()=>{weather=btn.dataset.weather;updateSettingsUI();
+    if(USE_3D){rebuildWeather();applyGroundStyle()}playTone(700,.08)})});
+document.querySelectorAll(".skinBtn").forEach(btn=>{
+  btn.addEventListener("click",()=>{const s=btn.dataset.skin;
+    if(!skinUnlocked(s)){flashMessage("🔒 Скин «"+SKIN_LABEL[s]+"» откроется на рекорде "+SKIN_UNLOCK[s]+" очков");
+      playTone(220,.2,"sawtooth",.08);return}
+    skinName=s;store.set("snakeSkin",skinName);
+    updateSettingsUI();if(USE_3D)apply3dStyle();playTone(700,.08)})});
+function updateSettingsUI(){
+  document.querySelectorAll(".speedBtn").forEach(b=>b.classList.toggle("active",b.dataset.speed===speedPref));
+  document.getElementById("btnSound").textContent=soundOn?"🔊 ЗВУК ВКЛЮЧЁН":"🔇 ЗВУК ВЫКЛЮЧЕН";
+  document.getElementById("btnDeaths").textContent=deathless?"😇 ПРОИГРЫШ ВЫКЛЮЧЕН":"💀 ПРОИГРЫШ ВКЛЮЧЁН";
+  document.getElementById("btnRocks").textContent=rocksOn?"🪨 ВКЛЮЧЕНЫ":"🪨 ВЫКЛЮЧЕНЫ";
+  document.querySelectorAll(".weatherBtn").forEach(b=>b.classList.toggle("active",b.dataset.weather===weather));
+  document.querySelectorAll(".skinBtn").forEach(b=>{
+    const unlocked=skinUnlocked(b.dataset.skin);
+    b.classList.toggle("active",skinName===b.dataset.skin);
+    b.style.opacity=unlocked?"1":".45"});
+  document.getElementById("setName").textContent=playerName||"—"}
+document.getElementById("btnSound").addEventListener("click",()=>{
+  soundOn=!soundOn;store.set("snakeSound",soundOn?"on":"off");
   updateSettingsUI();
-  updateFenceStyle();
-  playTone(700, 0.08);
-});
-
-document.getElementById("btnRocks").addEventListener("click", () => {
-  rocksOn = !rocksOn;
-  store.set("snakeRocks", rocksOn ? "on" : "off");
-  updateSettingsUI();
-  if (USE_3D) rebuildRocks();
-  // если еда, бонус или босс оказались под камнем — переставляем
-  if (obstacles.some(o => o.x === food.x && o.y === food.y)) spawnFood();
-  if (bonus && obstacles.some(o => o.x === bonus.x && o.y === bonus.y)) removeBonus();
-  if (boss && obstacles.some(o => o.x === boss.x && o.y === boss.y)) removeBoss();
-  playTone(700, 0.08);
-});
-
-document.querySelectorAll(".weatherBtn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    weather = btn.dataset.weather;
-    updateSettingsUI();
-    if (USE_3D) {
-      rebuildWeather();
-      applyGroundStyle(); // зима — белый мир, лето — зелёный
-    }
-    playTone(700, 0.08);
-  });
-});
-
-document.querySelectorAll(".skinBtn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const s = btn.dataset.skin;
-    if (!skinUnlocked(s)) {
-      flashMessage("🔒 Скин «" + SKIN_LABEL[s] + "» откроется на рекорде " + SKIN_UNLOCK[s] + " очков");
-      playTone(220, 0.2, "sawtooth", 0.08);
-      return;
-    }
-    skinName = s;
-    store.set("snakeSkin", skinName);
-    updateSettingsUI();
-    if (USE_3D) apply3dStyle();
-    playTone(700, 0.08);
-  });
-});
-
-function updateSettingsUI() {
-  document.querySelectorAll(".speedBtn").forEach(b =>
-    b.classList.toggle("active", b.dataset.speed === speedPref));
-  document.getElementById("btnSound").textContent =
-    soundOn ? "🔊 ЗВУК ВКЛЮЧЁН" : "🔇 ЗВУК ВЫКЛЮЧЕН";
-  document.getElementById("btnDeaths").textContent =
-    deathless ? "😇 ПРОИГРЫШ ВЫКЛЮЧЕН" : "💀 ПРОИГРЫШ ВКЛЮЧЁН";
-  document.getElementById("btnRocks").textContent =
-    rocksOn ? "🪨 ВКЛЮЧЕНЫ" : "🪨 ВЫКЛЮЧЕНЫ";
-  document.querySelectorAll(".weatherBtn").forEach(b =>
-    b.classList.toggle("active", b.dataset.weather === weather));
-  document.querySelectorAll(".skinBtn").forEach(b => {
-    const s = b.dataset.skin;
-    const unlocked = skinUnlocked(s);
-    b.classList.toggle("active", skinName === s);
-    b.style.opacity = unlocked ? "1" : "0.45";
-  });
-  document.getElementById("setName").textContent = playerName || "—";
-}
-
-document.getElementById("btnSound").addEventListener("click", () => {
-  soundOn = !soundOn;
-  store.set("snakeSound", soundOn ? "on" : "off");
-  updateSettingsUI();
-  if (soundOn) { ensureAudio(); playTone(700, 0.1); }
-  else stopMusic();
-});
+  if(soundOn){ensureAudio();playTone(700,.1)}else stopMusic()});
 
 // ==================== СТАРТ ====================
-snake = [{ x: 10, y: 10 }];
-direction = { x: 1, y: 0 };
-score = 0;
-speed = SPEEDS[speedPref].start;
-if (USE_3D) {
-  apply3dStyle();
-  updateFenceStyle();
-  applyGroundStyle();
-  rebuildFence();
-  rebuildRocks();
-  rebuildWeather();
-  seedTrail();
-}
+requestGeoFlag(); // флаг страны (один раз, навсегда)
+snake=[{x:10,y:10}];direction={x:1,y:0};score=0;
+speed=SPEEDS[speedPref].start;
+if(USE_3D){apply3dStyle();updateFenceStyle();applyGroundStyle();
+  rebuildFence();rebuildRocks();rebuildWeather();seedTrail()}
 spawnFood();
-
-updateModeUI();
-showHistory();
-updateHud();
-updateSettingsUI();
-if (playerName) {
-  document.getElementById("greetLine").textContent = "Привет, " + playerName + "! Живая змейка ждёт";
-}
+buildLevelGrid();updateLevelGrid();
+updateModeUI();showHistory();updateHud();updateSettingsUI();
+if(playerName)
+  document.getElementById("greetLine").textContent="Привет, "+playerName+"! Живая змейка ждёт";
 showNameFlow();
 requestAnimationFrame(animate);
 </script>
