@@ -173,7 +173,7 @@ body.shake{animation:shake .45s}
     <button class="btn" id="btnDeaths">💀 ПРОИГРЫШ ВКЛЮЧЁН</button>
     <p style="margin-top:10px">Камни-препятствия (всего 2):</p>
     <button class="btn" id="btnRocks">🪨 ВЫКЛЮЧЕНЫ</button>
-    <p style="margin-top:10px">Погода (при каждом входе — зима):</p>
+    <p style="margin-top:10px">Погода (при каждом входе — зима, можно изменить):</p>
     <div class="btnRow">
       <button class="btn weatherBtn" data-weather="clear">☀️ ЯСНО (лето)</button>
       <button class="btn weatherBtn" data-weather="rain">🌧 ДОЖДЬ</button>
@@ -252,12 +252,12 @@ overlayEl=document.getElementById("overlay"),tutBar=document.getElementById("tut
 dpadEl=document.getElementById("dpad");
 
 const SPEEDS={easy:{start:300,min:240},normal:{start:240,min:180},hard:{start:170,min:110}};
-let speedPref=store.get("snakeSpeed","easy");
-let soundOn=store.get("snakeSound","on")!=="off";
+let speedPref="easy"; // каждый вход — МЕДЛЕННО
+let soundOn=true; // звук всегда включён при входе
 let deathless=store.get("snakeDeathless","off")==="on";
-let rocksOn=store.get("snakeRocks","off")==="on";
-// при КАЖДОМ входе: режим 2.0 и зима (выбор внутри сессии работает)
-let mode="ultra",weather="snow";
+let rocksOn=false; // каждый вход — камни выключены
+// при входе: режим 2.0 и ясная погода (зелёная трава)
+let mode="ultra",weather="snow"; // каждый вход — зима, в настройках можно изменить
 let skinName=store.get("snakeSkin","classic");
 let playerName=store.get("snakePlayerName","");
 let totalScore=parseInt(store.get("snakeTotalScore","0"),10)||0;
@@ -1256,6 +1256,401 @@ if(playerName)
   document.getElementById("greetLine").textContent="Привет, "+playerName+"! Живая змейка ждёт";
 showNameFlow();
 requestAnimationFrame(animate);
+</script>
+
+<script>
+"use strict";
+// ============ СЛОЙ НОВЫХ ФУНКЦИЙ: ничего в коде игры не переписывает, только добавляет ============
+
+// ---------- Голосовые подсказки (по умолчанию ВЫКЛ) ----------
+let speakOn=false; // каждый вход — голосовые подсказки выключены
+function speak(text){if(!speakOn||!("speechSynthesis" in window))return;
+  try{const u=new SpeechSynthesisUtterance(text);u.lang="ru-RU";u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+
+// ---------- Монеты ----------
+let coins=parseInt(store.get("snakeCoins","0"),10)||0;
+const coinsBadge=document.createElement("div");
+coinsBadge.style.cssText="position:fixed;bottom:calc(30px + env(safe-area-inset-bottom));right:10px;font-size:clamp(10px,2.8vw,13px);color:#ffd700;text-shadow:0 2px 5px rgba(0,0,0,.7);z-index:5";
+document.body.appendChild(coinsBadge);
+function updateCoins(){coinsBadge.textContent="💰 "+coins}
+updateCoins();
+
+// ---------- Малые модальные окна ----------
+function modal(html){const d=document.createElement("div");
+  d.style.cssText="position:fixed;inset:0;z-index:30;background:rgba(10,30,20,.85);display:flex;align-items:center;justify-content:center";
+  const inner=document.createElement("div");
+  inner.style.cssText="background:#14351f;border:3px solid #7cfc00;border-radius:14px;padding:18px;max-width:min(540px,92vw);max-height:86vh;overflow-y:auto;text-align:center;color:#fff;font-family:inherit";
+  inner.innerHTML=html;d.appendChild(inner);document.body.appendChild(d);return{d,inner}}
+function modalClose(m){const b=document.createElement("button");b.className="btn";b.textContent="← ЗАКРЫТЬ";
+  b.onclick=()=>m.d.remove();m.inner.appendChild(b);return b}
+
+// ---------- ПУТЕШЕСТВИЕ ПО БЕЛАРУСИ ----------
+const BELARUS_PLACES={
+ 100:{name:"Беловежская пуща",fact:"Древний лес, где живут зубры — самые крупные звери Европы."},
+ 200:{name:"Мирский замок",fact:"Замок XVI века с красными и белыми стенами. Наследие ЮНЕСКО."},
+ 300:{name:"Брестская крепость",fact:"Крепость-герой. Монумент «Мужество» и Вечный огонь."},
+ 400:{name:"Браславские озёра",fact:"Голубые озёра с чистейшей водой и национальный парк."},
+ 500:{name:"Несвижский замок",fact:"Резиденция князей Радзивиллов, тоже под охраной ЮНЕСКО."},
+ 600:{name:"Гродно",fact:"Древний город с Новым замком и Коложской церковью."},
+ 700:{name:"Витебск",fact:"Город художника Марка Шагала и фестиваля «Славянский базар»."},
+ 800:{name:"Полоцк",fact:"Древнейший город Беларуси. Софийский собор и крест Евфросинии Полоцкой."},
+ 900:{name:"Минск",fact:"Столица. Национальная библиотека — «алмаз» высотой 22 этажа."},
+ 1000:{name:"Жодино",fact:"Твой родной город! Здесь делают самые большие самосвалы мира — БЕЛАЗ."}};
+function belarusHtml(){let html="<h2>🗺 ПУТЕШЕСТВИЕ ПО БЕЛАРУСИ</h2>";
+  Object.keys(BELARUS_PLACES).sort((a,b)=>a-b).forEach(l=>{const p=BELARUS_PLACES[l];
+    const open=unlockedLevel>=+l;
+    html+="<p style='margin:5px 0'>"+(open?"✅":"🔒")+" <b style='color:#ffd700'>"+p.name+"</b> — уровень "+l+
+      (open?"":" (пройди "+l+"-й)")+"</p>"});
+  html+="<small>Каждые 100 уровней — новое место. Уровень 1000 — Жодино и ГРАМОТА!</small>";
+  return html}
+const belarusBtnRow=document.createElement("div");
+belarusBtnRow.style.cssText="display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin:4px 0";
+function addMenuBtn(label){const b=document.createElement("button");b.className="btn";
+  b.style.minWidth="min(230px,44vw)";b.textContent=label;belarusBtnRow.appendChild(b);return b}
+const btnBelarus=addMenuBtn("🗺 ПУТЕШЕСТВИЕ ПО БЕЛАРУСИ");
+const btnTasks=addMenuBtn("✨ ЗАДАНИЯ ДНЯ");
+const btnDiary=addMenuBtn("📔 ДНЕВНИК");
+const btnWall=addMenuBtn("🖼 ФОТОСТЕНА");
+const menuScreen=document.getElementById("scr-menu");
+menuScreen.insertBefore(belarusBtnRow,document.getElementById("modeNote"));
+btnBelarus.addEventListener("click",()=>{const m=modal(belarusHtml());modalClose(m);playTone(700,.08)});
+
+function belarusCard(level){const p=BELARUS_PLACES[level];if(!p)return;
+  const d=modal("<div style='font-size:34px'>🗺</div><h2>ПУТЕШЕСТВИЕ ПО БЕЛАРУСИ</h2>"+
+    "<div style='font-size:22px;color:#ffd700;margin:6px 0'>"+p.name+"</div>"+
+    "<p style='color:#d8f5c8;max-width:420px'>"+p.fact+"</p>"+
+    (level===1000?"<p style='color:#ffd700'>За 1000-й уровень ты получишь ГРАМОТУ!</p>":""));
+  const b=document.createElement("button");b.className="btn";b.textContent="🚀 В ПУТЬ!";
+  b.onclick=()=>{d.remove();speak("Уровень "+level+". "+p.name)};
+  m.inner.appendChild(b);playTone(784,.2,"triangle",.1);playTone(988,.3,"triangle",.1,.15)}
+
+// ---------- Обёртки над стартом и финишем уровня ----------
+const origGameStart=gameStart;
+gameStart=function(isDaily,level){origGameStart(isDaily,level);
+  rainTimeMs=0;dayApples=0;hideSecretGold();
+  if(BELARUS_PLACES[activeLevel])belarusCard(activeLevel);
+  if(activeLevel%50===0&&!dailyRun)addMaze();
+  if(twoPlayer)startSnake2();
+  if(speakOn)speak("Уровень "+activeLevel+". Набери "+levelTarget+" очков")};
+const origLevelCompleteGame=levelCompleteGame;
+levelCompleteGame=function(){origLevelCompleteGame();
+  if(speakOn)speak("Уровень "+activeLevel+" пройден! Отлично!");
+  if(activeLevel===1000)showDiploma();
+  else if(activeLevel%5===0)showRiddle();
+  checkWallUnlocks()};
+const origEndGame=endGame;
+endGame=function(){const bestBefore=getBest();origEndGame();
+  if(speakOn)speak("Игра окончена. Счёт: "+score);
+  if(score>bestBefore&&score>0&&!deathless)fireworks();
+  checkWallUnlocks()};
+
+// ---------- Лабиринт на каждом 50-м уровне ----------
+function addMaze(){let placed=0,t=0;
+  while(placed<6&&t<300){t++;
+    const c=randCell();
+    if(Math.abs(c.x-10)<=4&&Math.abs(c.y-10)<=4)continue;
+    if(food&&Math.abs(c.x-food.x)+Math.abs(c.y-food.y)<2)continue;
+    if(obstacles.some(o=>Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<4))continue;
+    obstacles.push(c);placed++;
+    // вторая клетка пары — стена длиной 2
+    if(Math.random()<.6){const n={x:Math.min(W-1,c.x+1),y:c.y};
+      if(!snake.some(s=>s.x===n.x&&s.y===n.y)&&Math.abs(n.x-10)+Math.abs(n.y-10)>4&&
+        Math.abs(n.x-food.x)+Math.abs(n.y-food.y)>=2&&
+        !obstacles.some(o=>o.x===n.x&&o.y===n.y)){obstacles.push(n);placed++}}}
+  if(USE_3D)rebuildRocks();
+  flashMessage("🧱 <b>ЛАБИРИНТ!</b> На этом уровне добавились стены из камней");
+  playTone(330,.3,"triangle",.1)}
+
+// ---------- Загадка каждые 5 уровней ----------
+const RIDDLES=[
+ {q:"Зимой и летом одним цветом",o:["Ёлка","Ромашка","Клён"],a:0},
+ {q:"Сидит дед, во сто шуб одет",o:["Дуб","Капуста","Каштан"],a:1},
+ {q:"Не лает, не кусает, а в дом не пускает",o:["Собака","Замок","Кот"],a:1},
+ {q:"Кто самый большой зверь Беловежской пущи?",o:["Зубр","Заяц","Кабан"],a:0},
+ {q:"Зимой спит, летом будит ульи",o:["Медведь","Бобёр","Барсук"],a:0},
+ {q:"Голубые озёра на севере Беларуси — это…",o:["Нарочь","Браславские","Свислочь"],a:1},
+ {q:"В каком городе стоит Брестская крепость?",o:["Минск","Брест","Гродно"],a:1},
+ {q:"Какой самосвал делают в Жодино?",o:["МАЗ","БЕЛАЗ","КРАЗ"],a:1}];
+let riddleIdx=0;
+function showRiddle(){const r=RIDDLES[riddleIdx%RIDDLES.length];riddleIdx++;
+  const m=modal("<h2>🧠 ЗАГАДКА!</h2><p style='font-size:17px'>"+r.q+"</p><p style='color:#ffd700'>Верный ответ — +5 монет 💰</p>");
+  r.o.forEach((opt,i)=>{const b=document.createElement("button");b.className="btn";
+    b.style.minWidth="min(240px,70vw)";b.textContent=opt;
+    b.onclick=()=>{m.d.remove();
+      if(i===r.a){coins+=5;store.set("snakeCoins",String(coins));updateCoins();
+        flashMessage("🧠 Верно! +5 монет 💰");playTone(784,.2,"triangle",.12);
+        if(speakOn)speak("Верно! Пять монет")}
+      else{flashMessage("🧠 Не угадал! Верный ответ: "+r.o[r.a]);playTone(220,.3,"sawtooth",.1)}};
+    m.inner.appendChild(b)})}
+
+// ---------- Тайное золото +100 ----------
+let secretGold=null,secretMesh3d=null,nextSecretAt=0;
+function spawnSecretGold(now){if(secretGold||!playing)return;
+  let c,t=0;do{c=randCell();t++}while(!cellFree(c)&&t<100);
+  secretGold={x:c.x,y:c.y,until:now+6000};
+  if(USE_3D&&!secretMesh3d){secretMesh3d=new THREE.Mesh(new THREE.SphereGeometry(.22,10,10),
+    new THREE.MeshStandardMaterial({color:0xffd700,emissive:0xffd700,emissiveIntensity:.8}));
+    const p=toWorld(c);secretMesh3d.position.set(p.x,.5,p.z);scene3.add(secretMesh3d)}
+  flashMessage("✨ <b>ТАЙНОЕ ЗОЛОТО!</b> Успей за 6 секунд — +100 очков")}
+function hideSecretGold(){secretGold=null;
+  if(secretMesh3d){scene3.remove(secretMesh3d);secretMesh3d.geometry.dispose();
+    secretMesh3d.material.dispose();secretMesh3d=null}}
+const origStep=step;
+step=function(){origStep();
+  const now=performance.now();
+  if(!playing)return;
+  // тайное золото: появление и сбор
+  if(!secretGold&&now>nextSecretAt){spawnSecretGold(now);nextSecretAt=now+20000+Math.random()*20000}
+  if(secretGold){const head=snake[0];
+    if(head.x===secretGold.x&&head.y===secretGold.y){
+      score+=100;updateHud();applyLevel();hideSecretGold();
+      flashMessage("✨ <b>ТАЙНОЕ ЗОЛОТО! +100 очков</b>");
+      playTone(1047,.15,"triangle",.13);playTone(1568,.3,"triangle",.13,.15);
+      if(speakOn)speak("Тайное золото! Плюс сто очков");
+      if(score>=levelTarget&&playing)levelCompleteGame()}
+    else if(now>secretGold.until)hideSecretGold()}
+  // задания дня
+  if(score>=50)taskDone("score50");
+  // радуга под дождём
+  if(weather==="rain"){rainTimeMs+=speed;
+    if(rainTimeMs>=30000){rainTimeMs=-999999;
+      score+=20;updateHud();applyLevel();
+      flashMessage("🌈 <b>РАДУГА!</b> 30 секунд под дождём — +20 очков");
+      playTone(523,.2,"triangle",.12);playTone(659,.2,"triangle",.12,.15);
+      playTone(784,.2,"triangle",.12,.3);playTone(1047,.3,"triangle",.12,.45);
+      if(score>=levelTarget&&playing)levelCompleteGame()}}};
+
+// ---------- Рисование тайного золота и второй змейки поверх 2D ----------
+const origDraw2d=draw2d;
+draw2d=function(now){origDraw2d(now);
+  if(!ctx2||(!USE_3D&&false))return;
+  const cw=ctx2.canvas.width,ch=ctx2.canvas.height;
+  const CELL=Math.floor(Math.min(cw,ch)/26);
+  const ox=(cw-W*CELL)/2,oy=(ch-H*CELL)/2;
+  if(mode==="retro"||mode==="2d"){
+    if(secretGold){const tw=Math.sin(now/120)*.5+.5;
+      ctx2.save();ctx2.shadowColor="#ffd700";ctx2.shadowBlur=12+tw*10;
+      ctx2.font=(CELL*.9)+"px monospace";ctx2.textAlign="center";ctx2.textBaseline="middle";
+      ctx2.fillText("✨",ox+(secretGold.x+.5)*CELL,oy+(secretGold.y+.5)*CELL);ctx2.restore()}
+    if(twoPlayer&&snake2.length)drawSnake2(ox,oy,CELL,now)}};
+
+// ---------- Фейерверк за новый рекорд ----------
+function fireworks(){const cv=document.createElement("canvas");
+  cv.width=innerWidth;cv.height=innerHeight;
+  cv.style.cssText="position:fixed;inset:0;z-index:25;pointer-events:none";
+  document.body.appendChild(cv);const g=cv.getContext("2d");
+  const parts=[];const colors=["#ff5555","#ffd700","#7cfc00","#55aaff","#ff77ff","#ffa500"];
+  let born=0;
+  function loop(t){g.clearRect(0,0,cv.width,cv.height);
+    if(Math.random()<.25)spawn();
+    function spawn(){const x=Math.random()*cv.width,y=Math.random()*cv.height*.5;
+      for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2,v=1.5+Math.random()*3.5;
+        parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c:colors[Math.floor(Math.random()*colors.length)],life:1})}}
+    parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.life-=.02;
+      g.globalAlpha=Math.max(p.life,0);g.fillStyle=p.c;
+      g.fillRect(p.x,p.y,3.5,3.5)});
+    g.globalAlpha=1;
+    for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
+    born++;
+    if(born<170)requestAnimationFrame(loop);else cv.remove()}
+  requestAnimationFrame(loop);
+  flashMessage("🎆 <b>НОВЫЙ РЕКОРД! ФЕЙЕРВЕРК!</b>")}
+
+// ---------- Задания дня ----------
+const TASKS=[{id:"apples",label:"Съесть 5 яблок за один забег"},
+ {id:"score50",label:"Набрать 50 очков за один забег"},
+ {id:"gold",label:"Поймать золотой бонус 🌟"}];
+const origUnlockAch=unlockAch;
+unlockAch=function(id){origUnlockAch(id);if(id==="gold")taskDone("gold")};
+const origPlayEatNote=playEatNote;
+playEatNote=function(){origPlayEatNote();dayApples++;
+  if(dayApples>=5)taskDone("apples")};
+let dayApples=0,rainTimeMs=0;
+function taskState(){try{return JSON.parse(store.get("snakeTasks"+todaySeed(),"[false,false,false]"))}catch(e){return[false,false,false]}}
+function taskDone(i){const st=taskState();
+  const idx=typeof i==="number"?i:TASKS.findIndex(t=>t.id===i);
+  if(idx<0||st[idx])return;st[idx]=true;
+  store.set("snakeTasks"+todaySeed(),JSON.stringify(st));
+  coins+=10;store.set("snakeCoins",String(coins));updateCoins();
+  flashMessage("✨ Задание дня: <b>"+TASKS[idx].label+"</b>! +10 монет 💰");
+  if(speakOn)speak("Задание дня выполнено! Плюс десять монет")}
+btnTasks.addEventListener("click",()=>{let html="<h2>✨ ЗАДАНИЯ ДНЯ</h2>";
+  const st=taskState();
+  TASKS.forEach((t,i)=>{html+="<p style='margin:5px 0'>"+(st[i]?"✅":"⬜")+" "+t.label+"</p>"});
+  html+="<small>Каждый день — три новых задания. За каждое — 10 монет 💰</small>";
+  const m=modal(html);modalClose(m)});
+
+// ---------- Дневник с графиком ----------
+btnDiary.addEventListener("click",()=>{
+  const h=getHistory();
+  const days={};h.forEach(r=>{days[r.d]=(days[r.d]||0)+r.s});
+  const list=[];
+  const now=new Date(),p2=n=>String(n).padStart(2,"0");
+  for(let i=6;i>=0;i--){const d=new Date(now.getTime()-i*86400000);
+    const key=p2(d.getDate())+"."+p2(d.getMonth()+1)+"."+d.getFullYear();
+    list.push({key,val:days[key]||0})}
+  const maxV=Math.max(10,...list.map(x=>x.val));
+  const cw=480,chh=260;const cv=document.createElement("canvas");
+  cv.width=cw;cv.height=chh;const g=cv.getContext("2d");
+  g.fillStyle="#14351f";g.fillRect(0,0,cw,chh);
+  g.font="bold 18px monospace";g.fillStyle="#b6ff6a";g.textAlign="center";
+  g.fillText("МОИ ОЧКИ ЗА 7 ДНЕЙ",cw/2,26);
+  const bw=cw/list.length;
+  list.forEach((x,i)=>{const bh=Math.round((x.val/maxV)*(chh-80));
+    g.fillStyle="#7cfc00";g.fillRect(i*bw+bw*.2,chh-46-bh,bw*.6,bh);
+    g.fillStyle="#ffd700";g.font="12px monospace";
+    g.fillText(String(x.val),i*bw+bw/2,chh-52-bh);
+    g.fillStyle="#d8f5c8";g.fillText(x.key.slice(0,5),i*bw+bw/2,chh-14)});
+  const url=cv.toDataURL("image/png");
+  let html="<h2>📔 ДНЕВНИК</h2><p>Твои очки за последние 7 дней:</p>"+
+    "<img src='"+url+"' style='width:100%;max-width:440px;border-radius:10px;border:2px solid #7cfc00'>";
+  const m=modal(html);modalClose(m)});
+
+// ---------- Фотостена из 8 наград ----------
+const WALL=[{n:50,label:"Первые 50 очков"},{n:100,label:"Рекорд 100 очков"},
+ {n:200,label:"Рекорд 200 очков"},{n:300,label:"Рекорд 300 очков"},
+ {n:500,label:"Рекорд 500 очков"},{lvl:50,label:"Пройден уровень 50"},
+ {lvl:100,label:"Пройден уровень 100"},{lvl:1000,label:"🏆 Уровень 1000 — Жодино"}];
+function wallState(){try{return JSON.parse(store.get("snakeWall","[false,false,false,false,false,false,false,false]"))}catch(e){return[false,false,false,false,false,false,false,false]}}
+function checkWallUnlocks(){const st=wallState();const best=getBest();let ch=false;
+  WALL.forEach((w,i)=>{const ok=w.n?best>=w.n:unlockedLevel>=(w.lvl+1);
+    if(ok&&!st[i]){st[i]=true;ch=true;
+      flashMessage("🖼 Награда на фотостену: <b>"+w.label+"</b>!");playTone(988,.2,"triangle",.1)}});
+  if(ch)store.set("snakeWall",JSON.stringify(st))}
+function makeWallCard(i){const w=WALL[i],d=new Date(),p=n=>String(n).padStart(2,"0");
+  const cv=document.createElement("canvas");cv.width=420;cv.height=300;
+  const g=cv.getContext("2d");
+  g.fillStyle="#14351f";g.fillRect(0,0,420,300);
+  g.strokeStyle="#7cfc00";g.lineWidth=8;g.strokeRect(10,10,400,280);
+  g.strokeStyle="#ffd700";g.lineWidth=3;g.strokeRect(22,22,376,256);
+  g.textAlign="center";g.fillStyle="#ffd700";g.font="bold 26px monospace";
+  g.fillText("SNAKE: NATURE",210,62);
+  g.fillStyle="#b6ff6a";g.font="bold 30px monospace";
+  g.fillText(w.label,210,130);
+  g.fillStyle="#fff";g.font="20px monospace";
+  g.fillText(playerName||"Игрок",210,175);
+  g.fillStyle="#d8f5c8";g.font="15px monospace";
+  g.fillText(p(d.getDate())+"."+p(d.getMonth()+1)+"."+d.getFullYear(),210,210);
+  g.fillStyle="#ffd700";g.font="bold 24px monospace";
+  g.fillText("🏆",210,252);
+  return cv}
+btnWall.addEventListener("click",()=>{let html="<h2>🖼 ФОТОСТЕНА</h2><p>Нажми на награду — картинка сохранится в загрузки.</p>";
+  const st=wallState();
+  const m=modal(html);
+  const row=document.createElement("div");
+  row.style.cssText="display:flex;flex-wrap:wrap;justify-content:center;gap:6px";
+  WALL.forEach((w,i)=>{const cell=document.createElement("div");
+    cell.style.cssText="width:96px;cursor:"+(st[i]?"pointer":"default");
+    if(st[i]){cell.appendChild(makeWallCard(i));
+      cell.style.border="3px solid #7cfc00";cell.style.borderRadius="8px";
+      cell.onclick=()=>{const a=document.createElement("a");
+        a.download="награда-"+(i+1)+".png";a.href=makeWallCard(i).toDataURL("image/png");a.click()}}
+    else{cell.style.cssText+=";background:rgba(0,0,0,.35);border:3px solid #444;border-radius:8px;padding:34px 0;color:#888;font-size:13px";
+      cell.textContent="🔒";cell.title="Откроется: "+w.label}
+    row.appendChild(cell)});
+  m.inner.appendChild(row);modalClose(m)});
+checkWallUnlocks();
+
+// ---------- Два игрока (2-й — на клавишах I J K L, чтобы WASD не мешал 1-му) ----------
+let twoPlayer=false; // каждый вход — второй игрок выключен
+let snake2=[],dir2={x:1,y:0},pend2=null,score2=0,food2=null;
+const p2Badge=document.createElement("div");
+p2Badge.style.cssText="position:fixed;top:calc(40px + env(safe-area-inset-top));left:10px;font-size:clamp(10px,2.8vw,13px);color:#ffe066;text-shadow:0 2px 5px rgba(0,0,0,.7);z-index:5;display:none";
+document.body.appendChild(p2Badge);
+function updateP2Badge(){p2Badge.style.display=twoPlayer?"block":"none";
+  p2Badge.textContent="🟡 ИГРОК 2: "+score2}
+function startSnake2(){snake2=[{x:13,y:12},{x:12,y:12},{x:11,y:12}];
+  dir2={x:1,y:0};pend2=null;score2=0;spawnFood2();updateP2Badge()}
+function spawnFood2(){let f,t=0;
+  do{f={x:Math.floor(Math.random()*W),y:Math.floor(Math.random()*H)};t++}
+  while(t<200&&(snake.some(s=>s.x===f.x&&s.y===f.y)||snake2.some(s=>s.x===f.x&&s.y===f.y)||
+    obstacles.some(o=>o.x===f.x&&o.y===f.y)||(food&&f.x===food.x&&f.y===food.y)));
+  food2=f}
+function stepSnake2(){if(!twoPlayer||!playing||!snake2.length)return;
+  if(pend2){dir2=pend2;pend2=null}
+  const head={x:snake2[0].x+dir2.x,y:snake2[0].y+dir2.y};
+  const hitWall=head.x<0||head.x>=W||head.y<0||head.y>=H;
+  const hitSelf=snake2.some((s,i)=>i>0&&s.x===head.x&&s.y===head.y);
+  const hitRocks=obstacles.some(o=>o.x===head.x&&o.y===head.y);
+  if(hitWall||hitSelf||hitRocks){
+    snake2=[{x:13,y:12},{x:12,y:12},{x:11,y:12}];dir2={x:1,y:0};pend2=null;
+    flashMessage("🟡 Игрок 2 перезапустился");
+    if(speakOn)speak("Игрок два перезапущен");return}
+  snake2.unshift(head);
+  if(food2&&head.x===food2.x&&head.y===food2.y){
+    score2+=10;updateP2Badge();playEatNote();spawnFood2()}
+  else snake2.pop()}
+function drawSnake2(ox,oy,CELL,now){
+  if(food2){ctx2.font=(CELL*.85*(1+Math.sin(now/300)*.15))+"px monospace";
+    ctx2.textAlign="center";ctx2.textBaseline="middle";
+    ctx2.fillText("🍋",ox+(food2.x+.5)*CELL,oy+(food2.y+.5)*CELL)}
+  snake2.forEach((s,i)=>{const wave=Math.sin(i*.8-now*.006)*CELL*.12;
+    const x=ox+(s.x+.5)*CELL+wave*dir2.y,y=oy+(s.y+.5)*CELL-wave*dir2.x;
+    ctx2.fillStyle=i===0?"#ffe066":"#e6c200";
+    ctx2.beginPath();ctx2.arc(x,y,CELL*.4,0,Math.PI*2);ctx2.fill();
+    if(i===0){ctx2.fillStyle="#111";
+      ctx2.beginPath();ctx2.arc(x+dir2.y*CELL*.2-dir2.x*CELL*.1,y+dir2.x*CELL*.2+dir2.y*CELL*.1,CELL*.08,0,Math.PI*2);ctx2.fill();
+      ctx2.beginPath();ctx2.arc(x+dir2.y*CELL*.2+dir2.x*CELL*.1,y+dir2.x*CELL*.2-dir2.y*CELL*.1,CELL*.08,0,Math.PI*2);ctx2.fill()}})}
+const origStep2=step; // шаг второй змейки на том же тике
+step=function(){origStep();stepSnake2()};
+const KEY2={KeyI:"up",KeyK:"down",KeyJ:"left",KeyL:"right"};
+document.addEventListener("keydown",e=>{
+  if(!twoPlayer||!playing)return;
+  const d=KEY2[e.code];if(!d)return;
+  e.preventDefault();
+  const dir=DIRS[d],base=pend2||dir2;
+  if(dir.x===-base.x&&dir.y===-base.y)return;
+  if(dir.x===base.x&&dir.y===base.y)return;
+  pend2=dir});
+
+// ---------- Грамота за 1000 уровень ----------
+function showDiploma(){const cv=document.createElement("canvas");cv.width=600;cv.height=440;
+  const g=cv.getContext("2d");const d=new Date(),p=n=>String(n).padStart(2,"0");
+  g.fillStyle="#fffbe8";g.fillRect(0,0,600,440);
+  g.strokeStyle="#ffd700";g.lineWidth=10;g.strokeRect(12,12,576,416);
+  g.strokeStyle="#2e8b57";g.lineWidth=3;g.strokeRect(26,26,548,388);
+  g.textAlign="center";
+  g.fillStyle="#b8860b";g.font="bold 40px monospace";g.fillText("ГРАМОТА",300,90);
+  g.fillStyle="#2e8b57";g.font="18px monospace";
+  g.fillText("вручается за победу в игре",300,125);
+  g.fillStyle="#111";g.font="bold 30px monospace";
+  g.fillText("SNAKE: NATURE",300,170);
+  g.fillStyle="#111";g.font="22px monospace";
+  g.fillText(playerName||"Игрок",300,225);
+  g.font="18px monospace";g.fillStyle="#444";
+  g.fillText("прошёл все 1000 уровней!",300,260);
+  g.fillStyle="#ffd700";g.font="bold 26px monospace";
+  g.fillText("🏆 ЖОДИНО — ГОРОД БЕЛАЗ 🏆",300,310);
+  g.fillStyle="#444";g.font="15px monospace";
+  g.fillText(p(d.getDate())+"."+p(d.getMonth()+1)+"."+d.getFullYear(),300,360);
+  g.fillText("Молодец! Так держать!",300,386);
+  const url=cv.toDataURL("image/png");
+  const btn=document.createElement("button");btn.className="btn";
+  btn.style.minWidth="min(280px,80vw)";btn.textContent="📜 СКАЧАТЬ ГРАМОТУ";
+  btn.onclick=()=>{const a=document.createElement("a");
+    a.download="грамота-"+(playerName||"игрок")+".png";a.href=url;a.click()};
+  document.getElementById("scr-final").insertBefore(btn,
+    document.getElementById("btnFinalMenu"));
+  if(speakOn)speak("Поздравляю! Ты прошёл тысячу уровней! Грамота готова!")}
+
+// ---------- Новые настройки ----------
+function addSettingBtn(label,onText,offText,get,set){const p=document.createElement("p");
+  p.style.cssText="margin-top:10px";p.textContent=label;
+  const b=document.createElement("button");b.className="btn";
+  b.style.minWidth="min(280px,80vw)";
+  const sync=()=>b.textContent=get()?onText:offText;
+  b.onclick=()=>{set(!get());sync();playTone(700,.08)};
+  sync();const scr=document.getElementById("scr-settings");
+  scr.insertBefore(p,document.getElementById("btnBack2"));
+  scr.insertBefore(b,document.getElementById("btnBack2"))}
+addSettingBtn("Голосовые подсказки:","🗣 ВКЛЮЧЕНЫ","🗣 ВЫКЛЮЧЕНЫ",
+  ()=>speakOn,v=>{speakOn=v;store.set("snakeVoice",v?"on":"off");
+    if(speakOn)speak("Голосовые подсказки включены")});
+addSettingBtn("Два игрока (2-й на I J K L):","👥 ВКЛЮЧЕН","👥 ВЫКЛЮЧЕН",
+  ()=>twoPlayer,v=>{twoPlayer=v;store.set("snakeTwo",v?"on":"off");
+    if(v&&playing&&(mode==="retro"||mode==="2d"))startSnake2();
+    else if(!v){snake2=[];score2=0}updateP2Badge()});
+updateP2Badge();
 </script>
 </body>
 </html>
