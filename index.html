@@ -2465,8 +2465,8 @@ function doTravelGeo(){
     const lat=pos.coords.latitude,lon=pos.coords.longitude;
     let cc=ccByBoxes(lat,lon);
     const done=()=>{geoCC=cc;store.set("snakeGeoCC",geoCC);applyTravelMode();
-      if(WORLD[cc])flashMessage("🌍 Твоя страна: "+WORLD[cc].name+"! Кнопка путешествий обновилась!");
-      else flashMessage("🌍 Твоя страна: "+cc.toUpperCase()+". Мест для неё пока нет — выбери другую в «Путешествии по миру»!")};
+      if(WORLD[cc])flashMessage(dynFor("🌍 Твоя страна: {c}! Кнопка путешествий обновилась!","c",cnName(WORLD[cc].name)));
+      else flashMessage(dynFor("🌍 Твоя страна: {c}. Мест для неё пока нет — выбери другую в «{W}»!","c",cc.toUpperCase(),"W",dynFor("ПУТЕШЕСТВИЕ ПО МИРУ")))};
     if(window.fetch){
       fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat="+lat+"&lon="+lon+"&zoom=3&accept-language=ru")
       .then(r=>r.json()).then(j=>{
@@ -2475,7 +2475,7 @@ function doTravelGeo(){
       .catch(()=>done())
     }else done()},
     ()=>{store.set("snakeGeoAsked","yes");applyTravelMode();
-      flashMessage("🌍 Не удалось определить страну. Выбери её в «Путешествии по мире» → «Путешествие по миру»!")},
+      flashMessage(dynFor("🌍 Не удалось определить страну. Выбери её в «{W}»!","W",dynFor("ПУТЕШЕСТВИЕ ПО МИРУ")))},
     {timeout:10000,maximumAge:600000})}
   catch(e){store.set("snakeGeoAsked","yes");applyTravelMode()}}
 
@@ -2484,9 +2484,16 @@ const btnTravel=btnBelarus.cloneNode(false);
 btnBelarus.replaceWith(btnTravel);
 function updateTravelBtn(){
   const cc=travelMode();
-  btnTravel.textContent=cc==="world"?"🌍 ПУТЕШЕСТВИЕ ПО МИРУ":"🗺 ПУТЕШЕСТВИЕ ПО "+WORLD[cc].name.toUpperCase();
+  let t="🌍 ПУТЕШЕСТВИЕ ПО МИРУ";
+  try{
+    t=cc==="world"?dynFor("🌍 ПУТЕШЕСТВИЕ ПО МИРУ"):"🗺 "+langFor("ПУТЕШЕСТВИЕ ПО "+WORLD[cc].name).toUpperCase();
+  }catch(e){
+    if(cc!=="world")t="🗺 ПУТЕШЕСТВИЕ ПО "+(LOC&&LOC[WORLD[cc].name]||WORLD[cc].name);
+  }
+  btnTravel.textContent=t;
 }
 btnTravel.addEventListener("click",()=>{openTravel();playTone(700,.08)});
+updateTravelBtn();
 initTravelGeo();
 
 function openTravel(){
@@ -2496,21 +2503,21 @@ function openTravel(){
 
 // ---------- Экран выбора страны ----------
 function showWorldPicker(){
-  let html="<h2>🌍 ПУТЕШЕСТВИЕ ПО МИРУ</h2>"+
-    "<p>Выбери страну — посмотри её знаменитые места!</p>"+
-    "<p style='color:#9a9a9a'><small>Разреши доступ к геолокации — и игра сама покажет твою страну с открывающимися местами.</small></p>";
+  let html="<h2>"+dynFor("🌍 ПУТЕШЕСТВИЕ ПО МИРУ")+"</h2>"+
+    "<p>"+dynFor("Выбери страну — посмотри её знаменитые места!")+"</p>"+
+    "<p style='color:#9a9a9a'><small>"+dynFor("Разреши доступ к геолокации — и игра сама покажет твою страну с открывающимися местами.")+"</small></p>";
   const m=modal(html);modalClose(m);
   const names=Object.keys(WORLD).map(cc=>WORLD[cc].name).sort((a,b)=>a.localeCompare(b,"ru"));
   const byName={};Object.keys(WORLD).forEach(cc=>byName[WORLD[cc].name]=cc);
   names.forEach(nm=>{const cc=byName[nm],c=WORLD[cc];
     const b=document.createElement("button");b.className="btn";b.style.minWidth="min(240px,70vw)";
-    b.textContent=c.flag+" "+c.name;
+    b.textContent=c.flag+" "+cnName(c.name);
     b.onclick=()=>{m.d.remove();showCountry(cc,true)};
     m.inner.appendChild(b)});
   const gb=document.createElement("button");gb.className="btn";
-  gb.textContent="📍 ОПРЕДЕЛИТЬ СТРАНУ";
+  gb.textContent=langFor("📍 ОПРЕДЕЛИТЬ СТРАНУ");
   gb.onclick=()=>{m.d.remove();requestTravelGeo(true);
-    flashMessage("📍 Ищем твою страну… Разреши доступ к местоположению!")};
+    flashMessage(langFor("📍 Ищем твою страну… Разреши доступ к местоположению!"))};
   m.inner.appendChild(gb)}
 
 // ---------- Карта страны: точки по настоящим координатам ----------
@@ -2547,17 +2554,19 @@ function genericMap(cc,preview){
 // ---------- Экран страны ----------
 function showCountry(cc,preview){
   const c=WORLD[cc];
-  let html="<h2>"+c.flag+" ПУТЕШЕСТВИЕ ПО "+c.name.toUpperCase()+"</h2>"+
+  let html="<h2>"+c.flag+" "+langFor("ПУТЕШЕСТВИЕ ПО "+c.name).toUpperCase()+"</h2>"+
     "<div id='cntMap'></div>"+
-    "<small id='cntHint'>"+(preview?"Просмотр: без доступа к геолокации места не открываются. Нажми «📍 ОПРЕДЕЛИТЬ СТРАНУ» в списке стран.":"Нажми на точку на карте — узнаешь о месте! Серые точки ещё не открыты.")+"</small>"+
+    "<small id='cntHint'>"+(preview?dynFor("Просмотр: без доступа к геолокации места не открываются. Нажми «{B}» в списке стран.","B",langFor("📍 ОПРЕДЕЛИТЬ СТРАНУ")):dynFor("Нажми на точку на карте — узнаешь о месте! Серые точки ещё не открыты."))+"</small>"+
     "<p style='margin-top:6px'></p>";
   Object.keys(c.places).sort((a,b)=>a-b).forEach(l=>{
     const open=!preview&&unlockedLevel>=+l;
-    html+="<p style='margin:4px 0'>"+(open?"✅":"🔒")+" <b style='color:#ffd700'>"+c.places[l][0]+"</b> — уровень "+l+
-      (open?"":" (пройди "+l+"-й)")+"</p>"});
+    html+="<p style='margin:4px 0'>"+(open?"✅":"🔒")+" <b style='color:#ffd700'>"+c.places[l][0]+"</b>"+dynFor("{p} — уровень {n}","p",c.places[l][0],"n",l)+
+      (open?"":dynFor("(пройди {n}-й)","n",l))+"</p>"});
   html+="<div id='quizStages' style='margin-top:10px'></div>"+
-    "<small>Каждые 50 уровней открывается новое место. Уровень 1000 — финал и ГРАМОТА!</small>";
+    "<small>"+dynFor("Каждые 50 уровней открывается новое место. Уровень 1000 — финал и ГРАМОТА!")+"</small>";
   const m=modal(html);modalClose(m);
+  const ib=document.createElement("button");ib.className="btn";ib.textContent=langFor("ℹ️ О СТРАНЕ");
+  ib.onclick=()=>countryInfoModal(cc);m.inner.insertBefore(ib,m.inner.children[1]);
   const map=m.inner.querySelector("#cntMap");
   if(map)map.innerHTML=(cc==="by"&&!preview)?belarusMapSvg():genericMap(cc,preview);
   if(cc==="by")initBelarusQuiz(m)}
@@ -2566,16 +2575,16 @@ function showCountry(cc,preview){
 function placeCard(cc,l){
   const c=WORLD[cc],p=c.places[l];if(!p)return;
   const open=geoOK&&travelMode()===cc&&unlockedLevel>=+l;
-  let html="<div style='font-size:34px'>"+c.flag+"</div><h2>ПУТЕШЕСТВИЕ ПО "+c.name.toUpperCase()+"</h2>"+
+  let html="<div style='font-size:34px'>"+c.flag+"</div><h2>"+langFor("ПУТЕШЕСТВИЕ ПО "+c.name).toUpperCase()+"</h2>"+
     "<div style='font-size:22px;color:#ffd700;margin:6px 0'>"+p[0]+"</div>"+
     "<p style='color:#d8f5c8;max-width:420px'>"+p[1]+"</p>";
-  if(open)html+="<p style='color:#ffd700'>✅ Место открыто!</p>";
-  else if(!geoOK)html+="<p style='color:#9a9a9a'>🔒 Разреши доступ к геолокации — и места начнут открываться.</p>";
-  else html+="<p style='color:#9a9a9a'>🔒 Откроется на уровне "+l+"</p>";
+  if(open)html+="<p style='color:#ffd700'>"+dynFor("✅ Место открыто!")+"</p>";
+  else if(!geoOK)html+="<p style='color:#9a9a9a'>"+dynFor("🔒 Разреши доступ к геолокации — и места начнут открываться.")+"</p>";
+  else html+="<p style='color:#9a9a9a'>"+dynFor("🔒 Откроется на уровне {n}","n",l)+"</p>";
   const d=modal(html);modalClose(d);
   if(open){
-    const b=document.createElement("button");b.className="btn";b.textContent="🚀 В ПУТЬ!";
-    b.onclick=()=>{d.remove();speak("Уровень "+l+". "+p[0])};
+    const b=document.createElement("button");b.className="btn";b.textContent=langFor("🚀 В ПУТЬ!");
+    b.onclick=()=>{d.remove();speak(dynFor("Уровень {n}. {p}","n",l,"p",p[0]))};
     d.inner.appendChild(b)}
   playTone(784,.2,"triangle",.1);playTone(988,.3,"triangle",.1,.15)}
 
@@ -2589,6 +2598,60 @@ belarusCard=function(level){
 </script>
 <script>
 "use strict";
+const CINFO={"ru":{"arms":"Coat of Arms of the Russian Federation.svg","anthem":["Государственный гимн Российской Федерации","Россия — священная наша держава,\nРоссия — любимая наша страна.","Гимн России",0],"hist":[[862,"Призвание Рюрика — рождение Древней Руси"],[1547,"Иван IV венчается на царство"],[1721,"Пётр I провозглашает Российскую империю"],[1991,"Российская Федерация"]]},"by":{"arms":"State Emblem of the Republic of Belarus.svg","anthem":["Дзяржаўны гімн Рэспублікі Беларусь","Мы, беларусы — мірныя людзі,\nсэрцам адданыя роднай зямлі.","Гимн Белоруссии",0],"hist":[[980,"Полоцкое княжество — первое государство на этих землях"],[1385,"Кревская уния: Беларусь в Великом княжестве Литовском"],[1795,"Земли в составе Российской империи"],[1991,"Независимая Республика Беларусь"]]},"pl":{"arms":"Coat of arms of Poland.svg","anthem":["Mazurek Dąbrowskiego","Jeszcze Polska nie zginęła,\nKiedy my żyjemy.","Mazurek Dąbrowskiego",0],"hist":[[966,"Крещение Польши — рождение государства"],[1569,"Люблинская уния: Речь Посполитая"],[1918,"Вторая Речь Посполитая — независимость"],[1989,"Третья Речь Посполитая"]]},"ua":{"arms":"Lesser Coat of Arms of Ukraine.svg","anthem":["Гімн України","Ще не вмерла України\nі слава, і воля.","Гимн Украины",0],"hist":[[882,"Киев — центр Древней Руси"],[1917,"Украинская Народная Республика"],[1954,"Киев — столица Украинской ССР"],[1991,"Независимость Украины"]]},"lt":{"arms":"Coat of arms of Lithuania.svg","anthem":["Tautiška giesmė","Lietuva, Tėvyne mūsų,\ntu didvyrių žemė!","Национальный гимн Литвы",0],"hist":[[1253,"Коронация Миндовга — королевство Литва"],[1569,"Люблинская уния с Польшей"],[1918,"Независимость Литвы"],[1990,"Первой из республик СССР объявляет независимость"]]},"lv":{"arms":"Coat of arms of Latvia.svg","anthem":["Dievs, svētī Latviju","Dievs, svētī Latviju,\nmūs' dārgo tēviju!","",1],"hist":[[1201,"Основание Риги"],[1918,"Независимость Латвии"],[1940,"Латвийская ССР"],[1991,"Восстановление независимости"]]},"ee":{"arms":"Coat of arms of Estonia.svg","anthem":["Mu isamaa, mu õnn ja rõõm","Mu isamaa, mu õnn ja rõõm,","",1],"hist":[[1219,"Датский Реваль — будущий Таллин"],[1918,"Манифест о независимости Эстонии"],[1940,"Эстонская ССР"],[1991,"Восстановление независимости"]]},"kz":{"arms":"Coat of arms of Kazakhstan.svg","anthem":["Менің Қазақстаным","Алтын күн нұры, алтын дән нұры!","",1],"hist":[[1465,"Казахское ханство"],[1731,"Младший жуз в составе России"],[1936,"Казахская ССР"],[1991,"Независимый Казахстан"]]},"ge":{"arms":"Coat of arms of Georgia (country).svg","anthem":["Tavisupleba","","",1],"hist":[[337,"Христианство — государственная религия"],[1008,"Баграт III объединяет Грузию в царство"],[1801,"Грузия в составе России"],[1991,"Независимость Грузии"]]},"uz":{"arms":"State emblem of Uzbekistan.svg","anthem":["Oʻzbekiston Respublikasining davlat madhiyasi","","",1],"hist":[[1370,"Империя Тамерлана — Самарканд — столица"],[1860,"Мавераннахр в составе России"],[1924,"Узбекская ССР"],[1991,"Независимый Узбекистан"]]},"tr":{"arms":"Coat of arms of Turkey.svg","anthem":["İstiklal Marşı","Korkma, sönmez bu şafaklarda yüzen al sancak;","",1],"hist":[[1071,"Битва при Манцикерте — тюрки в Малой Азии"],[1453,"Взятие Константинополя — Османская империя"],[1920,"Война за независимость"],[1923,"Республика Кемала Ататюрка"]]},"de":{"arms":"Coat of arms of Germany.svg","anthem":["Deutschlandlied","Einigkeit und Recht und Freiheit\nfür das deutsche Vaterland!","Песнь немцев",0],"hist":[[962,"Священная Римская империя"],[1871,"Объединение Германии Бисмарком"],[1949,"ФРГ и ГДР"],[1990,"Объединение Германии"]]},"fr":{"arms":"Arms of the French Republic.svg","anthem":["La Marseillaise","Allons enfants de la Patrie,\nLe jour de gloire est arrivé!","Марсельеза",0],"hist":[[843,"Верденский раздел — Западное королевство"],[987,"Династия Капетингов"],[1789,"Великая французская революция"],[1958,"Пятая республика де Голля"]]},"it":{"arms":"Emblem of Italy.svg","anthem":["Il Canto degli Italiani","Fratelli d'Italia,\nl'Italia s'è desta.","Песнь итальянцев",0],"hist":[[476,"Падение Западной Римской империи"],[1861,"Объединение — королевство Италия"],[1922,"Приход Муссолини к власти"],[1946,"Итальянская республика"]]},"es":{"arms":"Coat of Arms of Spain.svg","anthem":["Marcha Real","Инструментальный гимн — один из старейших в мире, официального текста нет.","",1],"hist":[[711,"Арабское завоевание Пиренейского полуострова"],[1469,"Брак Изабеллы и Фердинанда — объединение Испании"],[1492,"Реконкиста и открытие Америки"],[1978,"Демократическая конституция"]]},"gb":{"arms":"Royal Coat of Arms of the United Kingdom.svg","anthem":["God Save the King","God save our gracious King,\nLong live our noble King,","God Save the King",0],"hist":[[1066,"Нормандское завоевание"],[1707,"Акт об унии — королевство Великобритания"],[1801,"Соединённое Королевство"],[1973,"Вступление в ЕС (вышла в 2020)"]]},"eg":{"arms":"Coat of arms of Egypt.svg","anthem":["Bilady, Bilady, Bilady","","",1],"hist":[[-3100,"Объединение Верхнего и Нижнего Египта под властью Менеса"],[641,"Арабское завоевание"],[1922,"Независимость от Британии"],[1953,"Египетская республика"]]},"cn":{"arms":"National Emblem of the People's Republic of China.svg","anthem":["义勇军进行曲","起来！不愿做奴隶的人们！","Марш добровольцев",0],"hist":[[-221,"Цинь Шихуан объединяет Китай"],[1368,"Династия Мин"],[1912,"Республика Китай"],[1949,"Китайская Народная Республика"]]},"jp":{"arms":"Imperial Seal of Japan.svg","anthem":["君が代","君が代は\n千代に八千代に","Кими га ё",0],"hist":[[-660,"Легендарный император Дзимму"],[1185,"Эпоха сёгунов"],[1868,"Реставрация Мэйдзи"],[1947,"Послевоенная конституция"]]},"in":{"arms":"Emblem of India.svg","anthem":["Jana Gana Mana","Jana-gana-mana adhinayaka jaya he","",1],"hist":[[-2500,"Хараппская цивилизация"],[-322,"Империя Маурьев"],[1858,"Британская Индия"],[1947,"Независимость Индии"]]},"us":{"arms":"Great Seal of the United States (obverse).svg","anthem":["The Star-Spangled Banner","O say can you see by the dawn's early light,","The Star-Spangled Banner",0],"hist":[[1607,"Джеймстаун — первая английская колония"],[1776,"Декларация независимости США"],[1865,"Отмена рабства"],[1945,"США — сверхдержава"]]},"ca":{"arms":"Royal Coat of Arms of Canada.svg","anthem":["O Canada","O Canada! Our home and native land!","",1],"hist":[[1534,"Жак Картье — Новая Франция"],[1763,"Канада переходит к Британии"],[1867,"Канадская конфедерация"],[1982,"Полная независимость"]]},"br":{"arms":"Coat of arms of Brazil.svg","anthem":["Hino Nacional Brasileiro","Ouviram do Ipiranga\nas margens plácidas","",1],"hist":[[1500,"Открытие Бразилии Кабралом"],[1822,"Независимость — империя Педру I"],[1889,"Республика"],[1960,"Столица переносится в Бразилиа"]]},"au":{"arms":"Coat of arms of Australia.svg","anthem":["Advance Australia Fair","Australians all let us rejoice","",1],"hist":[[1770,"Джеймс Кук исследует восточный берег"],[1788,"Колония Сидней"],[1901,"Федерация — Австралийский Союз"],[1986,"Полная независимость"]]},"hk":{"arms":"Regional Emblem of Hong Kong.svg","anthem":["义勇军进行曲","Как специальный регион КНР Гонконг использует гимн Китая.","Марш добровольцев",0],"hist":[[1841,"Британская оккупация Гонконга"],[1842,"Нанкинский договор — британская колония"],[1941,"Японская оккупация"],[1997,"Передача КНР: «одна страна — две системы»"]]},"kr":{"arms":"Emblem of South Korea.svg","anthem":["애국가","동해물과 백두산이\n마르고 닳도록","Эгукка",0],"hist":[[-2333,"Легендарный Тангун — рождение Кореи"],[1392,"Династия Чосон"],[1948,"Республика Корея"],[1988,"Олимпиада в Сеуле"]]},"th":{"arms":"Garuda Emblem of Thailand.svg","anthem":["Phleng Chat Thai","","",1],"hist":[[1238,"Королевство Сукотаи"],[1782,"Династия Чакри — Бангкок"],[1932,"Конституционная монархия"],[1939,"Название «Таиланд»"]]},"nl":{"arms":"State coat of arms of the Netherlands.svg","anthem":["Wilhelmus","Wilhelmus van Nassouwe","Вильгельмус",0],"hist":[[1581,"Акт отречения — независимость от Испании"],[1648,"Вестфальский мир"],[1830,"Бельгия отделяется"],[1958,"Создание Бенелюкса"]]},"ch":{"arms":"Coat of Arms of Switzerland.svg","anthem":["Swiss Psalm","","",1],"hist":[[1291,"Союз трёх кантонов — Швейцария"],[1515,"Начало политики нейтралитета"],[1848,"Федеративная конституция"],[2002,"Вступление в ООН"]]},"ae":{"arms":"Emblem of the United Arab Emirates.svg","anthem":["Ishy Bilady","","",1],"hist":[[1820,"Договорный Оман под защитой Британии"],[1962,"Первая нефть в Абу-Даби"],[1971,"Федерация семи эмиратов"],[2020,"Дубай — мировой хаб"]]},"mn":{"arms":"Emblem of Mongolia.svg","anthem":["Монгол Улсын төрийн дуулал","Дархан манай тусгаар улс","",1],"hist":[[1206,"Чингисхан объединяет монголов"],[1368,"Падение империи Юань"],[1924,"Монгольская Народная Республика"],[1990,"Демократическая революция"]]},"gr":{"arms":"Coat of arms of Greece.svg","anthem":["Hymn to Liberty","Σε γνωρίζω από την κόψη","",1],"hist":[[-776,"Первые Олимпийские игры"],[-146,"Греция под властью Рима"],[1830,"Независимость от Османской империи"],[1981,"Вступление в ЕС"]]},"ar":{"arms":"Coat of arms of Argentina.svg","anthem":["Himno Nacional Argentino","Oíd, mortales, el grito sagrado","",1],"hist":[[1536,"Основание Буэнос-Айреса"],[1816,"Декларация независимости"],[1861,"Объединение аргентинских провинций"],[1983,"Возвращение демократии"]]}};
+
+function histTxt(cc,i,def){return gameLang==="en"&&HIST_EN[cc]&&HIST_EN[cc][i]!=null?HIST_EN[cc][i]:def}
+const HIST_EN={"ru": ["Rurik is called in — the birth of Ancient Rus", "Ivan IV is crowned Tsar", "Peter I proclaims the Russian Empire", "The Russian Federation"], "by": ["The Polotsk principality — the first state on these lands", "Union of Krewo: Belarus joins the Grand Duchy of Lithuania", "The lands become part of the Russian Empire", "The independent Republic of Belarus"], "pl": ["The Baptism of Poland — the birth of the state", "Union of Lublin: the Polish-Lithuanian Commonwealth", "The Second Commonwealth — independence", "The Third Polish Republic"], "ua": ["Kyiv — the centre of Ancient Rus", "The Ukrainian People's Republic", "Kyiv — the capital of the Ukrainian SSR", "The independence of Ukraine"], "lt": ["Coronation of Mindaugas — the Kingdom of Lithuania", "Union of Lublin with Poland", "The independence of Lithuania", "The first Soviet republic to declare independence"], "lv": ["The founding of Riga", "The independence of Latvia", "The Latvian SSR", "Independence restored"], "ee": ["Danish Reval — the future Tallinn", "The Manifesto of Estonian independence", "The Estonian SSR", "Independence restored"], "kz": ["The Kazakh Khanate", "The Junior Zhuz joins Russia", "The Kazakh SSR", "An independent Kazakhstan"], "ge": ["Christianity becomes the state religion", "Bagrat III unites Georgia into a kingdom", "Georgia joins Russia", "The independence of Georgia"], "uz": ["Tamerlane's empire — Samarkand as the capital", "Mawarannahr joins Russia", "The Uzbek SSR", "An independent Uzbekistan"], "tr": ["The Battle of Manzikert — Turks in Asia Minor", "The conquest of Constantinople — the Ottoman Empire", "The War of Independence", "Kemal Atatürk's Republic"], "de": ["The Holy Roman Empire", "Bismarck unites Germany", "West Germany and East Germany", "The reunification of Germany"], "fr": ["The Treaty of Verdun — the West Frankish kingdom", "The Capetian dynasty", "The French Revolution", "De Gaulle's Fifth Republic"], "it": ["The fall of the Western Roman Empire", "Unification — the Kingdom of Italy", "Mussolini comes to power", "The Italian Republic"], "es": ["The Arab conquest of the Iberian Peninsula", "The marriage of Isabella and Ferdinand unites Spain", "The Reconquista and the discovery of America", "The democratic constitution"], "gb": ["The Norman Conquest", "The Act of Union — the Kingdom of Great Britain", "The United Kingdom", "Joins the EU (left in 2020)"], "eg": ["Upper and Lower Egypt united under Menes", "The Arab conquest", "Independence from Britain", "The Egyptian Republic"], "cn": ["Qin Shi Huang unifies China", "The Ming dynasty", "The Republic of China", "The People's Republic of China"], "jp": ["The legendary Emperor Jimmu", "The age of the shoguns", "The Meiji Restoration", "The post-war constitution"], "in": ["The Harappan civilisation", "The Maurya Empire", "British India", "The independence of India"], "us": ["Jamestown — the first English colony", "The US Declaration of Independence", "The abolition of slavery", "The USA becomes a superpower"], "ca": ["Jacques Cartier — New France", "Canada passes to Britain", "The Canadian Confederation", "Full independence"], "br": ["Cabral discovers Brazil", "Independence — Pedro I's empire", "The Republic", "The capital moves to Brasília"], "au": ["James Cook explores the east coast", "The colony of Sydney", "Federation — the Commonwealth of Australia", "Full independence"], "hk": ["The British occupation of Hong Kong", "The Treaty of Nanking — a British colony", "The Japanese occupation", "Handover to the PRC: «one country, two systems»"], "kr": ["The legendary Dangun — the birth of Korea", "The Joseon dynasty", "The Republic of Korea", "The Seoul Olympics"], "th": ["The Kingdom of Sukhothai", "The Chakri dynasty — Bangkok", "The constitutional monarchy", "The name «Thailand»"], "nl": ["The Act of Abjuration — independence from Spain", "The Peace of Westphalia", "Belgium secedes", "The Benelux is founded"], "ch": ["The alliance of three cantons — Switzerland", "The neutrality policy begins", "The federal constitution", "Joins the UN"], "ae": ["Trucial Oman under British protection", "The first oil in Abu Dhabi", "The federation of seven emirates", "Dubai — a global hub"], "mn": ["Genghis Khan unites the Mongols", "The fall of the Yuan Empire", "The Mongolian People's Republic", "The democratic revolution"], "gr": ["The first Olympic Games", "Greece under Roman rule", "Independence from the Ottoman Empire", "Joins the EU"], "ar": ["The founding of Buenos Aires", "The Declaration of Independence", "The unification of the Argentine provinces", "The return of democracy"]};
+// ---------- Карточка страны: флаг, герб, эволюция, гимн ----------
+function countryInfoModal(cc){
+  const c=WORLD[cc],ci=CINFO[cc]||{arms:"",anthem:["","","",0],hist:[]};
+  let html="<h2 style='margin-bottom:4px'>"+c.flag+" "+c.name.toUpperCase()+"</h2>";
+  html+="<div style='text-align:center;margin:6px 0'><img class='ciFlag' src='https://flagcdn.com/w320/"+cc+".png' alt='' style='max-width:200px;border:2px solid #ffd700;border-radius:10px'>"
+    +"<span id='ciFlagFb' style='display:none;font-size:90px'>"+c.flag+"</span></div>";
+  if(ci.arms)html+="<p style='text-align:center;margin:8px 0 2px'><b>"+langFor("Герб")+"</b></p>"
+    +"<div style='text-align:center'><img class='ciArms' src='https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(ci.arms)+"?width=240' alt='' style='height:110px'>"
+    +"<span id='ciArmsFb' style='display:none;font-size:60px'>🏛</span></div>";
+  if(ci.anthem[0]){
+    html+="<p style='margin:10px 0 2px'><b>"+langFor("Гимн")+"</b> — <i>"+ci.anthem[0]+"</i></p>";
+    if(ci.anthem[1])html+="<div style='white-space:pre-wrap;color:#d8f5c8;font-style:italic'><small>"+langFor("Первые строки")+":</small><br>"+ci.anthem[1]+"</div>";
+    const url=ci.anthem[3]?"https://ru.wikipedia.org/w/index.php?search="+encodeURIComponent("гимн "+c.name)
+      :"https://ru.wikipedia.org/wiki/"+encodeURIComponent(ci.anthem[2]||("гимн "+c.name));
+    html+="<p style='margin:6px 0 0'><a href='"+url+"' target='_blank' style='color:#ffd700'>"+langFor("🎧 Слушать гимн")+"</a></p>";
+  }
+  if(ci.hist.length){
+    html+="<p style='margin:10px 0 2px'><b>"+langFor("Эволюция страны")+"</b></p><ul style='margin:4px 0;padding-left:18px;color:#d8f5c8'>";
+    ci.hist.forEach((e,i)=>{html+="<li style='margin:3px 0'><b style='color:#ffd700'>"+ystrJs(e[0])+"</b> — "+histTxt(cc,i,e[1])+"</li>"});
+    html+="</ul>";
+  }
+  const m=modal(html);modalClose(m);
+  const f=m.inner.querySelector(".ciFlag");
+  if(f)f.onerror=function(){f.style.display="none";var x=m.inner.querySelector("#ciFlagFb");if(x)x.style.display="inline-block"};
+  const g=m.inner.querySelector(".ciArms");
+  if(g){
+    let armsTried=false;
+    g.onerror=function(){
+      if(armsTried){g.style.display="none";var x=m.inner.querySelector("#ciArmsFb");if(x)x.style.display="inline-block";return}
+      armsTried=true;
+      if(!window.fetch){g.style.display="none";var x2=m.inner.querySelector("#ciArmsFb");if(x2)x2.style.display="inline-block";return}
+      const nm=WORLD[cc]&&WORLD[cc].name;
+      let en="";const ci2=COUNTRY_NAMES.findIndex(r=>r[0]===nm);if(ci2>-1)en=COUNTRY_NAMES[ci2][1];
+      fetch("https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent("coat of arms "+en)+"&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=240&format=json&origin=*")
+      .then(r=>r.json()).then(j=>{
+        let src=null;
+        const pages=j&&j.query&&j.query.pages;
+        if(pages)for(const k in pages){
+          const t=pages[k].title||"",ii=pages[k].imageinfo&&pages[k].imageinfo[0];
+          if(ii&&/\.(svg|png|jpg|jpeg)$/i.test(t)&&/coat|arm|emblem|seal/i.test(t)){src=ii.thumburl;break}
+        }
+        if(src)g.src=src;else g.onerror();
+      }).catch(()=>g.onerror());
+    };
+  }
+}
+function ystrJs(y){return y<0?(-y)+(gameLang==="en"?" BC":" до н. э."):""+y}
+</script>
+<script>
+"use strict";
 // ============ СЛОЙ ЯЗЫКА ИГРЫ: Русский / English / Беларуская ============
 const LANG_LIST=[["ru", "Русский", "🇷🇺"], ["en", "English", "🇬🇧"], ["be", "Беларуская", "🇧🇾"], ["pl", "Polski", "🇵🇱"], ["uk", "Українська", "🇺🇦"], ["lt", "Lietuvių", "🇱🇹"], ["lv", "Latviešu", "🇱🇻"], ["et", "Eesti", "🇪🇪"], ["kk", "Қазақша", "🇰🇿"], ["ka", "ქართული", "🇬🇪"], ["uz", "Oʻzbekcha", "🇺🇿"], ["tr", "Türkçe", "🇹🇷"], ["de", "Deutsch", "🇩🇪"], ["fr", "Français", "🇫🇷"], ["es", "Español", "🇪🇸"], ["it", "Italiano", "🇮🇹"], ["nl", "Nederlands", "🇳🇱"], ["zh", "中文", "🇨🇳"], ["ja", "日本語", "🇯🇵"], ["ko", "한국어", "🇰🇷"]];
 const LNG=["ru", "en", "be", "pl", "uk", "lt", "lv", "et", "kk", "ka", "uz", "tr", "de", "fr", "es", "it", "nl", "zh", "ja", "ko"];
@@ -2596,6 +2659,13 @@ const VOICE={"ru": "ru-RU", "be": "ru-RU", "en": "en-US", "pl": "pl-PL", "uk": "
 const LANG_CONFIRM={"ru": "Язык игры: русский", "en": "Game language: English", "be": "Мова гульні: беларуская", "pl": "Język gry: polski", "uk": "Мова гри: українська", "lt": "Žaidimo kalba: lietuvių", "lv": "Spēles valoda: latviešu", "et": "Mängu keel: eesti", "kk": "Ойын тілі: қазақша", "ka": "თამაშის ენა: ქართული", "uz": "Oʻyin tili: oʻzbekcha", "tr": "Oyun dili: Türkçe", "de": "Spielsprache: Deutsch", "fr": "Langue du jeu : français", "es": "Idioma del juego: español", "it": "Lingua del gioco: italiano", "nl": "Speltaal: Nederlands", "zh": "游戏语言：中文", "ja": "ゲームの言語：日本語", "ko": "게임 언어: 한국어"};
 let gameLang=store.get("snakeLang","ru");
 const I18N={
+  "ℹ️ О СТРАНЕ":{en:"ℹ️ ABOUT THE COUNTRY",be:"ℹ️ ПА КРАІНЕ",pl:"ℹ️ O KRAJU",uk:"ℹ️ ПРО КРАЇНУ",lt:"ℹ️ APIE ŠALĮ",lv:"ℹ️ PAR VALSTI",et:"ℹ️ RIIKIST",kk:"ℹ️ ЕЛ ТУРАЛЫ",ka:"ℹ️ ქვეყნის შესახებ",uz:"ℹ️ MAMLAKAT HAQIDA",tr:"ℹ️ ÜLKE HAKKINDA",de:"ℹ️ ÜBER DAS LAND",fr:"ℹ️ SUR LE PAYS",es:"ℹ️ SOBRE EL PAÍS",it:"ℹ️ SUL PAESE",nl:"ℹ️ OVER HET LAND",zh:"ℹ️ 关于国家",ja:"ℹ️ 国について",ko:"ℹ️ 나라 정보"},
+  "Эволюция страны":{en:"Evolution of the country",be:"Эвалюцыя краіны",pl:"Ewolucja kraju",uk:"Еволюція країни",lt:"Šalies raida",lv:"Valsts attīstība",et:"Riigi ajalugu",kk:"Елдің дамуы",ka:"ქვეყნის განვითარება",uz:"Mamlakat taraqqiyoti",tr:"Ülkenin tarihi",de:"Entwicklung des Landes",fr:"Évolution du pays",es:"Evolución del país",it:"Evoluzione del paese",nl:"Geschiedenis van het land",zh:"国家的历史演变",ja:"国の歴史",ko:"나라의 역사"},
+  "Герб":{en:"Coat of arms",be:"Герб",pl:"Godło",uk:"Герб",lt:"Herbas",lv:"Gerbonis",et:"Vapp",kk:"Елтаңба",ka:"გერბი",uz:"Gerb",tr:"Arma",de:"Wappen",fr:"Armoiries",es:"Escudo",it:"Stemma",nl:"Wapen",zh:"国徽",ja:"国章",ko:"국장"},
+  "Гимн":{en:"Anthem",be:"Гімн",pl:"Hymn",uk:"Гімн",lt:"Himnas",lv:"Himns",et:"Hümn",kk:"Әнұран",ka:"ჰიმნი",uz:"Madhiya",tr:"Marş",de:"Nationalhymne",fr:"Hymne",es:"Himno",it:"Inno",nl:"Volkslied",zh:"国歌",ja:"国歌",ko:"국가"},
+  "🎧 Слушать гимн":{en:"🎧 Listen to the anthem",be:"🎧 Паслухаць гімн",pl:"🎧 Posłuchaj hymnu",uk:"🎧 Прослухати гімн",lt:"🎧 Klausyti himną",lv:"🎧 Klausīties himnu",et:"🎧 Kuula hümni",kk:"🎧 Әнұранды тыңдау",ka:"🎧 ჰიმნის მოსმენა",uz:"🎧 Madhiyani tinglash",tr:"🎧 Marşı dinle",de:"🎧 Nationalhymne anhören",fr:"🎧 Écouter l'hymne",es:"🎧 Escuchar el himno",it:"🎧 Ascolta l'inno",nl:"🎧 Luister naar het volkslied",zh:"🎧 聆听国歌",ja:"🎧 国歌を聴く",ko:"🎧 국가 듣기"},
+  "Первые строки":{en:"First lines",be:"Першыя радкі",pl:"Pierwsze słowa",uk:"Перші рядки",lt:"Pirmosios eilutės",lv:"Pirmie vārdi",et:"Esimesed read",kk:"Алғашқы жолдар",ka:"პირველი სტრიქონები",uz:"Birinchi qatorlar",tr:"İlk dizeler",de:"Erste Zeilen",fr:"Premiers vers",es:"Primeras líneas",it:"Primi versi",nl:"Eerste regels",zh:"开头几句",ja:"冒頭の歌詞",ko:"첫 구절"},
+
   "🌍 РАЗРЕШИТЬ ДОСТУП?":{en:"🌍 ALLOW ACCESS?", be:"🌍 ДАЗВОЛІЦЬ ДОСТУП?", pl:"🌍 ZEZWOLIĆ NA DOSTĘP?", uk:"🌍 ДОЗВОЛИТИ ДОСТУП?", lt:"🌍 LEISTI PRIEIGĄ?", lv:"🌍 ATĻAUT PIEEJU?", et:"🌍 LUBADA JUURDEPÄÄS?", kk:"🌍 РҰҚСАТ БЕРУ МА?", ka:"🌍 დაშვება დაიშვას?", uz:"🌍 RUXSAT BERASIZMI?", tr:"🌍 ERİŞİM VERİLSİN Mİ?", de:"🌍 ZUGRIFF ERLAUBEN?", fr:"🌍 AUTORISER L'ACCÈS ?", es:"🌍 ¿PERMITIR EL ACCESO?", it:"🌍 CONSENTIRE L'ACCESSO?", nl:"🌍 TOEGANG TOESTAAN?", zh:"🌍 允许访问？", ja:"🌍 アクセスを許可しますか？", ko:"🌍 접근을 허용할까요?"},
   "Игра может определить твою страну по местоположению —":{en:"The game can detect your country by location —", be:"Гульня можа вызначыць тваю краіну па месцазнаходжанні —", pl:"Gra może określić twój kraj według lokalizacji —", uk:"Гра може визначити твою країну за місцем розташування —", lt:"Žaidimas gali nustatyti tavo šalį pagal vietovę —", lv:"Spēle var noteikt tavu valsti pēc atrašanās vietas —", et:"Mäng suudab määrata sinu riigi asukoha järgi —", kk:"Ойын орналасу бойынша сенің еліңді анықтай алады —", ka:"თამაშმა შეიძლება დაადგინოს შენი ქვეყანა მდებარეობით —", uz:"Oʻyin joylashuv boʻyicha davlatingni aniqlashi mumkin —", tr:"Oyun konuma göre ülkeni belirleyebilir —", de:"Das Spiel kann dein Land anhand des Standorts bestimmen —", fr:"Le jeu peut déterminer ton pays selon ta position —", es:"El juego puede detectar tu país por tu ubicación —", it:"Il gioco può determinare il tuo paese dalla posizione —", nl:"Het spel kan je land bepalen aan de hand van je locatie —", zh:"游戏可以根据位置确定你的国家 —", ja:"ゲームは位置情報であなたの国を判定できます —", ko:"게임은 위치로 당신의 나라를 알 수 있습니다 —"},
   "и открыть «Путешествие по (твоя страна)»!":{en:"and open «Travel across (your country)»!", be:"і адкрыць «Падарожжа па (твая краіна)»!", pl:"i otworzyć „Podróż po (twój kraj)”!", uk:"і відкрити «Подорож по (твоя країна)»!", lt:"ir atidaryti „Kelionė po (tavo šalis)“!", lv:"un atvērt „Ceļojums pa (tava valsts)“!", et:"ja avada „Reis läbi (sinu riik)“!", kk:"және «(сенің елің) бойынша саяхатты» ашу!", ka:"და გახსნას „მოგზაურობა (შენს ქვეყანაში)“!", uz:"va «(sening davlating) boʻylab sayohatni» ochish!", tr:"ve «(ülken) Turu»nu açmak!", de:"und „Reise durch (dein Land)“ zu öffnen!", fr:"et ouvrir « Voyage en (ton pays) » !", es:"¡y abrir «Viaje por (tu país)»!", it:"e aprire «Viaggio in (tuo paese)»!", nl:"en «Reis door (je land)» te openen!", zh:"并打开「(你的国家)之旅」！", ja:"「（あなたの国）の旅」を開きます！", ko:"「(당신의 나라) 여행」을 열어요!"},
@@ -2742,9 +2812,62 @@ const COUNTRY_NAMES=[
 ["Аргентина", "Argentina", "Аргенціна", "Argentyna", "Аргентина", "Argentina", "Argentīna", "Argentina", "Аргентина", "არგენტინა", "Argentina", "Arjantin", "Argentinien", "Argentine", "Argentina", "Argentina", "Argentinië", "阿根廷", "アルゼンチン", "아르헨티나"]
 ];
 const QUIZ_PFX={"Вопрос ":"Вопрос ","Ответ ":"Ответ "};
+const DYN=[
+["ПУТЕШЕСТВИЕ ПО МИРУ", "JOURNEY AROUND THE WORLD", "ПАДРОЖЖА ПА СВЕЦЕ", "PODRÓŻ DOOKOŁA ŚWIATA", "ПОДОРОЖ ПО СВІТУ", "KELIONĖ PO PASAULĮ", "CEĻOJUMS PA PASAULI", "REIS ÜMBER MAAILMA", "ӘЛЕМ САЯХАТЫ", "მოგზაურობა მსოფლიოში", "DUNYO BO'YLAB SAYOHAT", "DÜNYA TURU", "REISE UM DIE WELT", "VOYAGE AUTOUR DU MONDE", "VIAJE POR EL MUNDO", "VIAGGIO INTORNO AL MONDO", "REIS ROND DE WERELD", "环游世界", "世界旅行", "세계 여행"],
+["Выбери страну — посмотри её знаменитые места!", "Choose a country — look at its famous places!", "Выберы краіну — паглядзі яе знакамітыя мясціны!", "Wybierz kraj — zobacz jego słynne miejsca!", "Обери країну — подивись її знамениті місця!", "Pasirink šalį — pamatyk jos žymias vietas!", "Izvēlies valsti — apskati tās slavenās vietas!", "Vali riik — vaata selle kuulsaid kohti!", "Елді таңда — оның әйгілі жерлерін көр!", "აირჩიე ქვეყანა — დაათვალიერე მისი ცნობილი ადგილები!", "Mamlakatni tanla — uning mashhur joylarini ko'ring!", "Bir ülke seç — ünlü yerlerini gör!", "Wähle ein Land — sieh dir seine berühmten Orte an!", "Choisis un pays — regarde ses lieux célèbres !", "Elige un país: ¡mira sus lugares famosos!", "Scegli un paese: guarda i suoi luoghi famosi!", "Kies een land — bekijk de beroemde plekken!", "选择一个国家——看看它的著名景点！", "国を選ぼう——有名な場所を見てみよう！", "나라를 선택하세요 — 유명한 명소를 보세요!"],
+["Разреши доступ к геолокации — и игра сама покажет твою страну с открывающимися местами.", "Allow location access — and the game will show your country with unlockable places.", "Дазволь доступ да геалакацыі — і гульня сама пакажа тваю краіну з месцамі, якія адкрываюцца.", "Zezwól na dostęp do lokalizacji — gra sama pokaże twój kraj z odblokowującymi się miejscami.", "Дозволь доступ до геолокації — і гра сама покаже твою країну з місцями, що відкриваються.", "Leisk prieigą prie vietos — žaidimas pats parodys tavo šalį su atsidarančiomis vietomis.", "Atļej piekļuvi atrašanās vietai — spēle pati parādīs tavu valsti ar atveramām vietām.", "Luba asukoha juurdepääsu — mäng näitab ise su riiki avanevate kohtadega.", "Геолокацияға рұқсат бер — ойын өзі сенің еліңді ашылатын жерлермен көрсетеді.", "დაუშვი ლოკაციაზე წვდომა — თამაში თავად აჩვენებს შენს ქვეყანას გასახსნელი ადგილებით.", "Joylashuvga ruxsat ber — o'yin o'zi mamlakatingizni ochiladigan joylar bilan ko'rsatadi.", "Konum erişimine izin ver — oyun senin ülkeni açılan yerlerle kendisi gösterecek.", "Erlaube den Standortzugriff — das Spiel zeigt dir dein Land mit freizuschaltenden Orten.", "Autorise l'accès à la position — le jeu montrera ton pays avec des lieux à débloquer.", "Permite el acceso a la ubicación: el juego mostrará tu país con lugares que se desbloquean.", "Consenti l'accesso alla posizione: il gioco mostrerà il tuo paese con luoghi da sbloccare.", "Geef toegang tot je locatie — de game toont zelf jouw land met te ontgrendelen plekken.", "允许获取位置——游戏会自动显示你的国家及可解锁的景点。", "位置情報を許可すると、ゲームがあなたの国と解放される場所を表示します。", "위치 접근을 허용하면 게임이 자동으로 당신의 나라와 열리는 명소를 보여줍니다."],
+["📍 ОПРЕДЕЛИТЬ СТРАНУ", "📍 DETECT MY COUNTRY", "📍 ВЫЗНАЧЫТЬ КРАІНУ", "📍 WYKRYJ KRAJ", "📍 ВИЗНАЧИТИ КРАЇНУ", "📍 NUSTATYTI ŠALĮ", "📍 NOTEIKT VALSTI", "📍 TUVASTA RIIK", "📍 ЕЛДІ АНЫҚТАУ", "📍 ქვეყნის განსაზღვრა", "📍 MAMLAKATNI ANIQLASH", "📍 ÜLKEYİ BUL", "📍 LAND ERMITTELN", "📍 DÉTECTER LE PAYS", "📍 DETECTAR PAÍS", "📍 INDIVIDUA PAESE", "📍 LAND BEPALEN", "📍 识别国家", "📍 国を判定", "📍 국가 찾기"],
+["Просмотр: без доступа к геолокации места не открываются. Нажми «{B}» в списке стран.", "Preview: without location access places stay locked. Tap «{B}» in the country list.", "Агляд: без доступу да геалакацыі месцы не адкрываюцца. Націсні «{B}» у спісе краін.", "Podgląd: bez dostępu do lokalizacji miejsca pozostają zamknięte. Kliknij «{B}» na liście krajów.", "Перегляд: без доступу до геолокації місця не відкриваються. Натисни «{B}» у списку країн.", "Peržiūra: be prieigos prie vietos vietos neatidaromos. Paspausk «{B}» šalių sąraše.", "Priekšskatījums: bez piekļuves atrašanās vietai vietas neatveras. Nospied «{B}» valstu sarakstā.", "Eelvaade: ilma asukoha juurdepääsuta kohad ei avane. Vajuta «{B}» riikide loendis.", "Көру: геолокацияға рұқсат болмаса, жерлер ашылмайды. Елдер тізімінде «{B}» батырмасын бас.", "გადახედვა: ლოკაციაზე წვდომის გარეშე ადგილები არ იხსნება. დააჭირე «{B}» ქვეყნების სიაში.", "Ko'rish: joylashuvga ruxsatsiz joylar ochilmaydi. Mamlakatlar ro'yxatida «{B}» tugmasini bosing.", "Önizleme: konum izni olmadan yerler açılmaz. Ülke listesinde «{B}» düğmesine bas.", "Vorschau: ohne Standortzugriff bleiben Orte gesperrt. Tippe in der Länderliste auf «{B}».", "Aperçu : sans accès à la position, les lieux restent fermés. Appuie sur «{B}» dans la liste des pays.", "Vista previa: sin acceso a la ubicación los lugares no se abren. Pulsa «{B}» en la lista de países.", "Anteprima: senza accesso alla posizione i luoghi restano chiusi. Tocca «{B}» nell'elenco dei paesi.", "Voorbeeld: zonder locatietoegang blijven plekken gesloten. Tik in de landenlijst op «{B}».", "预览：未授权位置时景点无法打开。请在国家列表中点按「{B}」。", "プレビュー：位置情報の許可がないと場所は開きません。国リストで「{B}」を押してください。", "미리보기: 위치 접근이 없으면 명소가 열리지 않습니다. 국가 목록에서 «{B}»를 누르세요."],
+["Нажми на точку на карте — узнаешь о месте! Серые точки ещё не открыты.", "Tap a dot on the map to learn about the place! Grey dots are not unlocked yet.", "Націсні на кропку на карце — даведаешся пра месца! Шэрыя кропкі яшчэ не адкрыты.", "Kliknij punkt na mapie — dowiesz się o miejscu! Szare punkty są jeszcze zamknięte.", "Натисни на точку на карті — дізнаєшся про місце! Сірі точки ще не відкриті.", "Paliesk tašką žemėlapyje — sužinosi apie vietą! Pilki taškai dar neatidaryti.", "Uzklikšķini uz punkta kartē — uzzināsi par vietu! Pelēkie punkti vēl nav atvērti.", "Vajuta kaardi punktile — saad koha kohta teada! Hallid punktid ei ole veel avatud.", "Картадағы нүктені бас — жер туралы білесің! Сұр нүктелер әлі ашылған жоқ.", "შეეხე წერტილს რუკაზე — გაიგებ ადგილის შესახებ! ნაცრისფერი წერტილები ჯერ არ არის გახსნილი.", "Xaritadagi nuqtaga bosing — joy haqida bilib olasiz! Kulrang nuqtalar hali ochilmagan.", "Haritada bir noktaya bas — yeri öğrenirsin! Gri noktalar henüz açık değil.", "Tippe auf einen Punkt auf der Karte — du erfährst mehr über den Ort! Graue Punkte sind noch nicht geöffnet.", "Touche un point sur la carte — tu découvriras le lieu ! Les points gris ne sont pas encore ouverts.", "Toca un punto del mapa: ¡conocerás el lugar! Los puntos grises aún no están abiertos.", "Tocca un punto sulla mappa: scoprirai il luogo! I punti grigi non sono ancora aperti.", "Tik op een stip op de kaart — je leert over de plek! Grijze stippen zijn nog niet open.", "点按地图上的圆点即可了解景点！灰色的点尚未解锁。", "地図の点をタップすると場所について知れます！灰色の点はまだ開放されていません。", "지도의 점을 누르면 명소를 알 수 있어요! 회색 점은 아직 열리지 않았습니다."],
+["{p} — уровень {n}", "{p} — Level {n}", "{p} — узровень {n}", "{p} — poziom {n}", "{p} — рівень {n}", "{p} — lygis {n}", "{p} — līmenis {n}", "{p} — tase {n}", "{p} — деңгей {n}", "{p} — დონე {n}", "{p} — daraja {n}", "{p} — Seviye {n}", "{p} — Level {n}", "{p} — Niveau {n}", "{p} — Nivel {n}", "{p} — Livello {n}", "{p} — Niveau {n}", "{p} — 第{n}关", "{p} — レベル{n}", "{p} — 레벨 {n}"],
+["(пройди {n}-й)", "(clear level {n} first)", "(спачатку прайдзі ўзровень {n})", "(najpierw ukończ poziom {n})", "(спочатку пройди рівень {n})", "(pirmiausia įveik {n} lygį)", "(vispirms pabeidz {n}. līmeni)", "(läbige enne {n}. tase)", "(алдымен {n}-деңгейден өт)", "(ჯერ გადალახე {n} დონე)", "(avval {n}-darajadan o'ting)", "(önce {n}. seviyeyi geç)", "(erst Level {n} schaffen)", "(termine d'abord le niveau {n})", "(supera primero el nivel {n})", "(supera prima il livello {n})", "(voltooi eerst niveau {n})", "（先通过第{n}关）", "（まずレベル{n}をクリア）", "(먼저 레벨 {n} 통과)"],
+["Каждые 50 уровней открывается новое место. Уровень 1000 — финал и ГРАМОТА!", "Every 50 levels a new place unlocks. Level 1000 — the finale and the CERTIFICATE!", "Кожныя 50 узроўняў адкрываецца новае месца. Узровень 1000 — фінал і ГРАМАТА!", "Co 50 poziomów otwiera się nowe miejsce. Poziom 1000 — finał i DYPLOM!", "Кожні 50 рівнів відкривається нове місце. Рівень 1000 — фінал і ГРАМОТА!", "Kas 50 lygių atsiveria nauja vieta. 1000 lygis — finalas ir PAŽYMĖJIMAS!", "Katrās 50 līmeņos atveras jauna vieta. 1000. līmenis — fināls un SERTIFIKĀTS!", "Iga 50 taseme järel avaneb uus koht. 1000. tase on finaali ja DIPLOM!", "Әр 50 деңгей сайын жаңа жер ашылады. 1000-деңгей — финал және АЛҒЫС ХАТ!", "ყოველ 50 დონეზე იხსნება ახალი ადგილი. 1000 დონე — ფინალი და სიგელი!", "Har 50 darajada yangi joy ochiladi. 1000-daraja — final va DIPLOM!", "Her 50 seviyede yeni bir yer açılır. 1000. seviye — final ve SERTİFİKA!", "Alle 50 Level öffnet sich ein neuer Ort. Level 1000 — das Finale und die URKUNDE!", "Tous les 50 niveaux, un nouveau lieu se débloque. Niveau 1000 — la finale et le DIPLOME !", "Cada 50 niveles se abre un lugar nuevo. Nivel 1000: ¡la final y el DIPLOMA!", "Ogni 50 livelli si apre un nuovo luogo. Livello 1000: il finale e il DIPLOMA!", "Elke 50 niveaus opent zich een nieuwe plek. Niveau 1000 — de finale en het DIPLOMA!", "每50关解锁一个新景点。第1000关是终点，还能获得证书！", "50レベルごとに新しい場所が解放されます。レベル1000はファイナルと賞状！", "50레벨마다 새로운 명소가 열립니다. 1000레벨은 결승과 상장입니다!"],
+["✅ Место открыто!", "✅ Place unlocked!", "✅ Месца адкрыта!", "✅ Miejsce otwarte!", "✅ Місце відкрито!", "✅ Vieta atidaryta!", "✅ Vieta atvērta!", "✅ Koht on avatud!", "✅ Жер ашылды!", "✅ ადგილი გაიხსნა!", "✅ Joy ochildi!", "✅ Yer açıldı!", "✅ Ort freigeschaltet!", "✅ Lieu débloqué !", "✅ ¡Lugar desbloqueado!", "✅ Luogo sbloccato!", "✅ Plek ontgrendeld!", "✅ 景点已解锁！", "✅ 場所が解放されました！", "✅ 명소가 열렸습니다!"],
+["🔒 Разреши доступ к геолокации — и места начнут открываться.", "🔒 Allow location access — and places will start unlocking.", "🔒 Дазволь доступ да геалакацыі — і месцы пачнуць адкрывацца.", "🔒 Zezwól na dostęp do lokalizacji — a miejsca zaczną się otwierać.", "🔒 Дозволь доступ до геолокації — і місця почнуть відкриватися.", "🔒 Leisk prieigą prie vietos — ir vietos pradės atsidaryti.", "🔒 Atļej piekļuvi atrašanās vietai — un vietas sāks atvērties.", "🔒 Luba asukoha juurdepääsu — ja kohad hakkavad avanema.", "🔒 Геолокацияға рұқсат бер — жерлер ашыла бастайды.", "🔒 დაუშვი ლოკაციაზე წვდომა — და ადგილები დაიხსნება.", "🔒 Joylashuvga ruxsat bering — joylar ochila boshlaydi.", "🔒 Konum erişimine izin ver — yerler açılmaya başlayacak.", "🔒 Erlaube den Standortzugriff — dann öffnen sich die Orte.", "🔒 Autorise l'accès à la position — et les lieux commenceront à s'ouvrir.", "🔒 Permite el acceso a la ubicación y los lugares empezarán a abrirse.", "🔒 Consenti l'accesso alla posizione e i luoghi inizieranno ad aprirsi.", "🔒 Geef locatietoegang — dan gaan de plekken open.", "🔒 允许获取位置，景点就会开始解锁。", "🔒 位置情報を許可すると場所が解放され始めます。", "🔒 위치 접근을 허용하면 명소가 열리기 시작합니다."],
+["🔒 Откроется на уровне {n}", "🔒 Unlocks at level {n}", "🔒 Адкрыецца на ўзроўні {n}", "🔒 Otworzy się na poziomie {n}", "🔒 Відкриється на рівні {n}", "🔒 Atsivers {n} lygyje", "🔒 Atvērsies {n}. līmenī", "🔒 Avaneb {n}. tasemel", "🔒 {n}-деңгейде ашылады", "🔒 {n} დონეზე გაიხსნება", "🔒 {n}-darajada ochiladi", "🔒 {n}. seviyede açılacak", "🔒 Öffnet sich auf Level {n}", "🔒 S'ouvrira au niveau {n}", "🔒 Se abrirá en el nivel {n}", "🔒 Si aprirà al livello {n}", "🔒 Opent op niveau {n}", "🔒 将在第{n}关解锁", "🔒 レベル{n}で開放", "🔒 레벨 {n}에서 열림"],
+["🚀 В ПУТЬ!", "🚀 GO!", "🚀 У ШЛЯХ!", "🚀 W DROGĘ!", "🚀 У ПОДОРОЖ!", "🚀 KELIAUJAM!", "🚀 CEĻĀ!", "🚀 TEELE!", "🚀 ЖОЛҒА!", "🚀 გზაში!", "🚀 YO'LGA!", "🚀 YOLA!", "🚀 LOS!", "🚀 EN ROUTE !", "🚀 ¡EN RUTA!", "🚀 IN VIAGGIO!", "🚀 OP PAD!", "🚀 出发！", "🚀 出発！", "🚀 출발!"],
+["🌍 Твоя страна: {c}! Кнопка путешествий обновилась!", "🌍 Your country: {c}! The travel button has updated!", "🌍 Твая краіна: {c}! Кнопка падарожжаў абнавілася!", "🌍 Twój kraj: {c}! Przycisk podróży został zaktualizowany!", "🌍 Твоя країна: {c}! Кнопка подорожей оновилася!", "🌍 Tavo šalis: {c}! Kelionių mygtukas atnaujintas!", "🌍 Tava valsts: {c}! Ceļošanas poga atjaunota!", "🌍 Sinu riik: {c}! Reisimise nuppu uuendati!", "🌍 Сенің елің: {c}! Саяхат батырмасы жаңартылды!", "🌍 შენი ქვეყანა: {c}! მოგზაურობის ღილაკი განახლდა!", "🌍 Mamlakatingiz: {c}! Sayohat tugmasi yangilandi!", "🌍 Senin ülken: {c}! Gezinti düğmesi güncellendi!", "🌍 Dein Land: {c}! Die Reise-Schaltfläche wurde aktualisiert!", "🌍 Ton pays : {c} ! Le bouton de voyage a été mis à jour !", "🌍 Tu país: {c}. ¡El botón de viaje se ha actualizado!", "🌍 Il tuo paese: {c}! Il pulsante di viaggio è stato aggiornato!", "🌍 Jouw land: {c}! De reisknop is bijgewerkt!", "🌍 你的国家：{c}！旅行按钮已更新！", "🌍 あなたの国：{c}！旅行ボタンが更新されました！", "🌍 당신의 나라: {c}! 여행 버튼이 업데이트되었습니다!"],
+["🌍 Твоя страна: {c}. Мест для неё пока нет — выбери другую в «{W}»!", "🌍 Your country: {c}. No places for it yet — pick another in «{W}»!", "🌍 Твая краіна: {c}. Месцаў для яе пакуль няма — выберы іншую ў «{W}»!", "🌍 Twój kraj: {c}. Nie ma jeszcze miejsc dla niego — wybierz inny w «{W}»!", "🌍 Твоя країна: {c}. Місць для неї поки немає — обери іншу в «{W}»!", "🌍 Tavo šalis: {c}. Vietų jai dar nėra — pasirink kitą „{W}“!", "🌍 Tava valsts: {c}. Vietas tai vēl nav — izvēlies citu «{W}»!", "🌍 Sinu riik: {c}. Kohti pole veel — vali teine «{W}»!", "🌍 Сенің елің: {c}. Оған арналған жерлер әлі жоқ — «{W}» бөлімінде басқасын таңда!", "🌍 შენი ქვეყანა: {c}. ადგილები ჯერ არ არის — აირჩიე სხვა «{W}»-ში!", "🌍 Mamlakatingiz: {c}. Uchun joylar hali yo'q — «{W}»da boshqasini tanlang!", "🌍 Senin ülken: {c}. Onun için henüz yer yok — «{W}» bölümünde başkasını seç!", "🌍 Dein Land: {c}. Dafür gibt es noch keine Orte — wähle ein anderes in «{W}»!", "🌍 Ton pays : {c}. Pas encore de lieux — choisis-en un autre dans «{W}» !", "🌍 Tu país: {c}. Aún no hay lugares: elige otro en «{W}»!", "🌍 Il tuo paese: {c}. Luoghi non ancora disponibili — scegline un altro in «{W}»!", "🌍 Jouw land: {c}. Nog geen plekken — kies een andere in «{W}»!", "🌍 你的国家：{c}。暂时没有它的景点——请在「{W}」中选择其他国家！", "🌍 あなたの国：{c}。まだ場所がありません——「{W}」で別の国を選んでください！", "🌍 당신의 나라: {c}. 아직 명소가 없습니다 — «{W}»에서 다른 나라를 선택하세요!"],
+["🌍 Не удалось определить страну. Выбери её в «{W}»!", "🌍 Couldn't detect your country. Pick it in «{W}»!", "🌍 Не атрымалася вызначыць краіну. Выберы яе ў «{W}»!", "🌍 Nie udało się wykryć kraju. Wybierz go w «{W}»!", "🌍 Не вдалося визначити країну. Обери її в «{W}»!", "🌍 Nepavyko nustatyti šalies. Pasirink ją „{W}“!", "🌍 Neizdevās noteikt valsti. Izvēlies to «{W}»!", "🌍 Riiki ei õnnestunud tuvastada. Vali see «{W}»!", "🌍 Елді анықтау мүмкін болмады. Оны «{W}» бөлімінде таңдаңыз!", "🌍 ქვეყნის დადგენა ვერ მოხერხდა. აირჩიე ის «{W}»-ში!", "🌍 Mamlakatni aniqlash muvaffaqiyatsiz. Uni «{W}»da tanlang!", "🌍 Ülke belirlenemedi. Onu «{W}» bölümünde seç!", "🌍 Land konnte nicht ermittelt werden. Wähle es in «{W}»!", "🌍 Impossible de détecter ton pays. Choisis-le dans «{W}» !", "🌍 No se pudo detectar tu país. Elígelo en «{W}»!", "🌍 Impossibile rilevare il tuo paese. Sceglierlo in «{W}»!", "🌍 Land kon niet worden bepaald. Kies het in «{W}»!", "🌍 无法识别你的国家。请在「{W}」中选择！", "🌍 国を判定できませんでした。「{W}」で選んでください！", "🌍 국가를 확인할 수 없습니다. «{W}»에서 선택하세요!"],
+["Уровень {n}. {p}", "Level {n}. {p}", "Узровень {n}. {p}", "Poziom {n}. {p}", "Рівень {n}. {p}", "Lygis {n}. {p}", "Līmenis {n}. {p}", "Tase {n}. {p}", "Деңгей {n}. {p}", "დონე {n}. {p}", "Daraja {n}. {p}", "Seviye {n}. {p}", "Level {n}. {p}", "Niveau {n}. {p}", "Nivel {n}. {p}", "Livello {n}. {p}", "Niveau {n}. {p}", "第{n}关。{p}", "レベル{n}。{p}", "레벨 {n}. {p}"]
+];
+
+// dynFor — перевод динамической строки с подстановками {n},{p},{c},{W},{B}
+function dynFor(key){
+  let tpl=key;
+  if(gameLang!=="ru"){
+    for(const d of DYN){if(d[0]===key){tpl=d[LNG.indexOf(gameLang)];break}}
+  }
+  for(let i=1;i<arguments.length;i++){
+    const ph=String(arguments[i]);
+    tpl=tpl.split("{"+ph+"}").join(String(arguments[i+1]!==undefined?arguments[i+1]:""));i++}
+  return tpl}
+// cnName — название страны на выбранном языке
+function cnName(ruName){
+  if(gameLang==="ru")return ruName;
+  const ci=LNG.indexOf(gameLang);
+  for(const c of COUNTRY_NAMES){if(c[0]===ruName)return c[ci]}
+  return ruName}
+const LOC={"Россия":"России","Польша":"Польше","Украина":"Украине","Литва":"Литве","Латвия":"Латвии","Эстония":"Эстонии","Казахстан":"Казахстане","Грузия":"Грузии","Узбекистан":"Узбекистане","Турция":"Турции","Германия":"Германии","Франция":"Франции","Италия":"Италии","Испания":"Испании","Великобритания":"Великобритании","Египет":"Египте","Китай":"Китае","Япония":"Японии","Индия":"Индии","США":"США","Канада":"Канаде","Бразилия":"Бразилии","Австралия":"Австралии","Беларусь":"Беларуси","Гонконг":"Гонконге","Южная Корея":"Южной Корее","Таиланд":"Таиланде","Нидерланды":"Нидерландах","Швейцария":"Швейцарии","ОАЭ":"ОАЭ","Монголия":"Монголии","Греция":"Греции","Аргентина":"Аргентине"};
+const LOC_LANG={
+ be:{"Россия":"Расіі","Польша":"Польшчы","Украина":"Украіне","Литва":"Літве","Латвия":"Латвіі","Эстония":"Эстоніі","Казахстан":"Казахстане","Грузия":"Грузіі","Узбекистан":"Узбекістане","Турция":"Турцыі","Германия":"Германіі","Франция":"Францыі","Италия":"Італіі","Испания":"Іспаніі","Великобритания":"Вялікай Брытаніі","Египет":"Егіпце","Китай":"Кітаі","Япония":"Японіі","Индия":"Індыі","США":"ЗША","Канада":"Канадзе","Бразилия":"Бразіліі","Австралия":"Аўстраліі","Беларусь":"Беларусі","Гонконг":"Ганконгу","Южная Корея":"Паўднёвай Карэі","Таиланд":"Тайландзе","Нидерланды":"Нідэрландах","Швейцария":"Швейцарыі","ОАЭ":"ААЭ","Монголия":"Манголіі","Греция":"Грэцыі","Аргентина":"Аргенціне"},
+ pl:{"Россия":"Rosji","Польша":"Polsce","Украина":"Ukrainie","Литва":"Litwie","Латвия":"Łotwie","Эстония":"Estonii","Казахстан":"Kazachstanie","Грузия":"Gruzji","Узбекистан":"Uzbekistanie","Турция":"Turcji","Германия":"Niemczech","Франция":"Francji","Италия":"Włoszech","Испания":"Hiszpanii","Великобритания":"Wielkiej Brytanii","Египет":"Egipcie","Китай":"Chinach","Япония":"Japonii","Индия":"Indiach","США":"USA","Канада":"Kanadzie","Бразилия":"Brazylii","Австралия":"Australii","Беларусь":"Białorusi","Гонконг":"Hongkongu","Южная Корея":"Korei Południowej","Таиланд":"Tajlandii","Нидерланды":"Holandii","Швейцария":"Szwajcarii","ОАЭ":"ZEA","Монголия":"Mongolii","Греция":"Grecji","Аргентина":"Argentynie"},
+ uk:{"Россия":"Росії","Польша":"Польщі","Украина":"Україні","Литва":"Литві","Латвия":"Латвії","Эстония":"Естонії","Казахстан":"Казахстані","Грузия":"Грузії","Узбекистан":"Узбекистані","Турция":"Туреччині","Германия":"Німеччині","Франция":"Франції","Италия":"Італії","Испания":"Іспаніі","Великобритания":"Великій Британії","Египет":"Єгипті","Китай":"Китаї","Япония":"Японії","Индия":"Індії","США":"США","Канада":"Канаді","Бразилия":"Бразилії","Австралия":"Австралії","Беларусь":"Білорусі","Гонконг":"Гонконзі","Южная Корея":"Південній Кореї","Таиланд":"Таїланді","Нидерланды":"Нідерландах","Швейцария":"Швейцарії","ОАЭ":"ОАЕ","Монголия":"Монголії","Греция":"Греції","Аргентина":"Аргентині"}};
 function langFor(key){
+  if(key.indexOf("ПУТЕШЕСТВИЕ ПО ")===0&&key.length>15){
+    const nm=key.slice(15),pi=LNG.indexOf(gameLang),tn=gameLang==="ru"?nm:cnName(nm);
+    if(gameLang==="ru")return "ПУТЕШЕСТВИЕ ПО "+(LOC[nm]||nm);
+    if(gameLang==="zh")return tn+"之旅";
+    if(gameLang==="ja")return tn+"の旅";
+    if(gameLang==="ko")return "여행: "+tn;
+    if(gameLang==="tr")return tn+" TURU";
+    if(LOC_LANG[gameLang]&&LOC_LANG[gameLang][nm])return TR_PFX[0][pi]+LOC_LANG[gameLang][nm];
+    if(TR_PFX[0][pi])return TR_PFX[0][pi]+tn;
+    return key;
+  }
   if(gameLang==="ru")return key;
   const d=I18N[key];
+  for(const dd of DYN){if(dd[0]===key)return dd[LNG.indexOf(gameLang)]}
   if(d&&d[gameLang])return d[gameLang];
   let out=null;
   for(const p of TR_PFX){
@@ -2803,6 +2926,7 @@ _langObs.observe(document.body,{childList:true,subtree:true});
   sel.onchange=()=>{
     gameLang=sel.value;store.set("snakeLang",gameLang);
     applyLangTree(document.body);
+    if(typeof updateTravelBtn==="function")updateTravelBtn();
     if(speakOn){try{
       const u=new SpeechSynthesisUtterance(LANG_CONFIRM[gameLang]||"");
       u.lang=VOICE[gameLang]||"ru-RU";u.rate=.95;
@@ -2812,6 +2936,7 @@ _langObs.observe(document.body,{childList:true,subtree:true});
   const firstP=scr.querySelector("p");
   scr.insertBefore(wrap,firstP);
 })();
+if(typeof updateTravelBtn==="function")updateTravelBtn();
 if(gameLang!=="ru")applyLangTree(document.body);
 </script>
 </body>
