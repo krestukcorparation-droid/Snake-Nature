@@ -107,8 +107,85 @@ body.shake{animation:shake .45s}
       а если хочешь — и с отчеством. Например: «Иван Петрович»</span>
     </div>
     <button class="btn" id="btnNameSave">✅ СОХРАНИТЬ И ИГРАТЬ</button>
+    <button class="btn" id="btnAccStart" style="background:#2b7a4b">🔑 ВОЙТИ В АККАУНТ</button>
     <small>Имя вводится один раз и запоминается навсегда.</small>
   </div>
+
+  
+  <div class="screen" id="scr-auth">
+    <h2>🔐 ВХОД В АККАУНТ</h2>
+    <p id="authLabelLogin">Логин</p>
+    <input class="nameInput" id="accLogin" maxlength="20" placeholder="Логин" autocomplete="off">
+    <p id="authLabelPass">Пароль</p>
+    <input class="nameInput" id="accPass" type="password" maxlength="32" placeholder="Пароль">
+    <div id="authErr" style="color:#ff6b6b;min-height:18px"></div>
+    <button class="btn" id="btnAccEnter">🔑 ВОЙТИ</button>
+    <button class="btn" id="btnAccReg">🆕 РЕГИСТРАЦИЯ</button>
+    <p style="margin:12px 0 6px">или войди через</p>
+    <button class="btn" id="btnYandex" style="background:#fc3f1d;color:#fff;font-weight:bold">🅨 ВОЙТИ С ЯНДЕКС ID</button>
+    <small>Пароль хранится только на этом устройстве</small>
+    <button class="btn" id="btnAccBack" style="margin-top:10px">← НАЗАД</button>
+  </div>
+
+  <div class="screen" id="scr-profchoice">
+    <h2>👤 ВЫБЕРИ ПРОФИЛЬ</h2>
+    <p id="profWho" style="color:#ffd700"></p>
+    <button class="btn" id="btnProfCurrent" style="display:none">✔️ ВОЙТИ НА ТЕКУЩИЙ ПРОФИЛЬ</button>
+    <button class="btn" id="btnProfNew">🆕 ПЕРЕСОЗДАТЬ ПРОФИЛЬ</button>
+    <button class="btn" id="btnProfBack" style="margin-top:10px">← НАЗАД</button>
+  </div>
+
+  <div class="screen" id="scr-account">
+    <h2>👤 НАСТРОЙКИ АККАУНТА</h2>
+    <p id="accWho" style="color:#ffd700"></p>
+    <button class="btn" id="btnAccRename">✏️ ИЗМЕНИТЬ ИМЯ ПРОФИЛЯ</button>
+    <button class="btn" id="btnAccPass">🔑 СМЕНИТЬ ПАРОЛЬ</button>
+    <button class="btn" id="btnTwToggle">🛡 ЗАЩИТА: ВЫКЛЮЧЕНА</button>
+    <button class="btn" id="btnProfCurrent2">✔️ ВОЙТИ НА ТЕКУЩИЙ ПРОФИЛЬ</button>
+    <button class="btn" id="btnProfNew2">🆕 ПЕРЕСОЗДАТЬ ПРОФИЛЬ</button>
+    <button class="btn" id="btnAccLogout">🚪 ВЫЙТИ ИЗ АККАУНТА</button>
+    <button class="btn" id="btnAccDelete">🗑 УДАЛИТЬ АККАУНТ</button>
+    <button class="btn" id="btnAccBack2" style="margin-top:10px">← НАЗАД</button>
+  </div>
+  <div class="screen" id="scr-pass">
+    <h2>🔑 СМЕНА ПАРОЛЯ</h2>
+    <p id="passWho" style="color:#ffd700"></p>
+    <p>Старый пароль</p>
+    <input class="nameInput" id="passOld" type="password" maxlength="32" placeholder="Старый пароль">
+    <p>Новый пароль (от 4 символов)</p>
+    <input class="nameInput" id="passNew" type="password" maxlength="32" placeholder="Новый пароль">
+    <p>Повторите новый пароль</p>
+    <input class="nameInput" id="passRep" type="password" maxlength="32" placeholder="Повторите пароль">
+    <div id="passErr" style="color:#ff6b6b;min-height:18px"></div>
+    <button class="btn" id="btnPassSave">💾 СОХРАНИТЬ ПАРОЛЬ</button>
+    <button class="btn" id="btnPassBack" style="margin-top:10px">← НАЗАД</button>
+  </div>
+
+  <div class="screen" id="scr-2fa">
+    <h2>🛡 ЗАЩИТА АККАУНТА</h2>
+    <p id="twState" style="color:#ffd700"></p>
+    <p>Укажи email и/или телефон — на них будет приходить код подтверждения.</p>
+    <p>Email для кода</p>
+    <input class="nameInput" id="twEmail" maxlength="60" placeholder="mail@example.com" inputmode="email">
+    <p>Телефон для SMS (в формате +375291234567)</p>
+    <input class="nameInput" id="twPhone" maxlength="20" placeholder="+375291234567" inputmode="tel">
+    <div id="twErr" style="color:#ff6b6b;min-height:18px"></div>
+    <button class="btn" id="btnTwEnable" style="background:#2b7a4b">🛡 ВКЛЮЧИТЬ ЗАЩИТУ</button>
+    <button class="btn" id="btnTwEdit" style="display:none">✏️ ИЗМЕНИТЬ EMAIL/ТЕЛЕФОН</button>
+    <button class="btn" id="btnTwBack" style="margin-top:10px">← НАЗАД</button>
+  </div>
+
+  <div class="screen" id="scr-code">
+    <h2>📨 ВВЕДИ КОД</h2>
+    <p id="codeInfo"></p>
+    <p id="codeDemo" style="color:#ffd700;display:none"></p>
+    <input class="nameInput" id="codeInput" maxlength="6" placeholder="000000" inputmode="numeric">
+    <div id="codeErr" style="color:#ff6b6b;min-height:18px"></div>
+    <button class="btn" id="btnCodeOk">✅ ПОДТВЕРДИТЬ</button>
+    <button class="btn" id="btnCodeResend" style="margin-top:6px">🔄 ОТПРАВИТЬ КОД СНОВА</button>
+    <button class="btn" id="btnCodeBack" style="margin-top:10px">← НАЗАД</button>
+  </div>
+
 
   <div class="screen active" id="scr-menu">
     <h1>SNAKE: NATURE</h1>
@@ -162,7 +239,11 @@ body.shake{animation:shake .45s}
   <div class="screen" id="scr-settings">
     <h2>НАСТРОЙКИ</h2>
     <p>Имя игрока: <span id="setName" style="color:#ffd700"></span></p>
-    <button class="btn" id="btnRename" style="min-width:min(200px,60vw)">✏️ ИЗМЕНИТЬ ИМЯ</button>
+    <div id="accZone">
+      <button class="btn" id="btnAccLogin" style="min-width:min(200px,60vw);display:none">🔑 ВОЙТИ В АККАУНТ</button>
+      <button class="btn" id="btnAccSettings" style="min-width:min(200px,60vw);display:none">👤 НАСТРОЙКИ АККАУНТА</button>
+      <button class="btn" id="btnRename" style="min-width:min(200px,60vw)">✏️ ИЗМЕНИТЬ ИМЯ</button>
+    </div>
     <p>Скорость игры:</p>
     <div>
       <button class="btn speedBtn" data-speed="easy">🐢 МЕДЛЕННО</button>
@@ -1247,7 +1328,7 @@ function updateSettingsUI(){
     const unlocked=skinUnlocked(b.dataset.skin);
     b.classList.toggle("active",skinName===b.dataset.skin);
     b.style.opacity=unlocked?"1":".45"});
-  document.getElementById("setName").textContent=playerName||"—"}
+  document.getElementById("setName").textContent=playerName||"—";if(window.accUpdateSettings)accUpdateSettings()}
 document.getElementById("btnSound").addEventListener("click",()=>{
   soundOn=!soundOn;store.set("snakeSound",soundOn?"on":"off");
   updateSettingsUI();
@@ -2939,5 +3020,337 @@ _langObs.observe(document.body,{childList:true,subtree:true});
 if(typeof updateTravelBtn==="function")updateTravelBtn();
 if(gameLang!=="ru")applyLangTree(document.body);
 </script>
+
+<script>
+"use strict";
+// ==================== АККАУНТЫ И СИНХРОНИЗАЦИЯ ====================
+const YANDEX_CLIENT="69bea71696f04371b49ee2d6693ae481";
+const REDIRECT_URI="https://krestukcorparation-droid.github.io/Snake-Nature/";
+// Ключи прогресса, которые синхронизируются с аккаунтом
+const SYNC_KEYS=["snakePlayerName","snakeTotalScore","snakeUnlockedLevel","snakeAch","snakeBoard","snakeHistory","snakeCC","snakeCoins","snakeQuizDone","snakeQuizBests","snakeScoresNature","snakeTasks","snakeTwo","snakeSkin","snakeSpeed","snakeSound","snakeDeathless","snakeRocks","snakeDailyDone","snakeFlag","snakeWall","snakeLang"];
+// Облачное хранилище (JSONBin): впиши ключ и id корзины — и синхронизация станет облачной
+const CLOUD={key:"",bin:""};
+
+// --- простая хэш-функция для пароля (игровой уровень, не для банков) ---
+function accHash(s){let h1=2166136261,h2=668265263;
+  for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);
+    h1=Math.imul(h1^c,16777619)>>>0;h2=Math.imul(h2+c*31+i,2246822519)>>>0}
+  return ("0000000"+h1.toString(16)).slice(-8)+("0000000"+h2.toString(16)).slice(-8)}
+function accs(){try{return JSON.parse(store.get("snakeAccounts","{}"))||{}}catch(e){return{}}}
+function accsSave(a){store.set("snakeAccounts",JSON.stringify(a))}
+const SESS_DAYS=30;
+function sess(){try{const s=JSON.parse(store.get("snakeSession","null"));
+  if(s&&s.exp&&s.exp<Date.now()){store.set("snakeSession","");return null}
+  return s}catch(e){return null}}
+function sessSet(s){if(s){s.exp=Date.now()+SESS_DAYS*24*3600*1000}
+  store.set("snakeSession",s?JSON.stringify(s):"")}
+function sessTouch(){const s=sess();if(s)sessSet(s)}
+function accAutoLogin(){const s=sess();if(!s)return;const a=accs();
+  if(!a[s.login]){sessSet(null);return}
+  curAccLogin=s.login;sessTouch();accUpdateSettings()}
+function snapshotProfile(){const o={};SYNC_KEYS.forEach(k=>o[k]=store.get(k,""));return o}
+function wipeProfile(){SYNC_KEYS.forEach(k=>store.set(k,""))}
+function accSyncNow(){sessTouch();const s=sess();if(!s)return;const a=accs();
+  if(!a[s.login])return;a[s.login].data=snapshotProfile();accsSave(a)}
+function accUpdateSettings(){const s=sess();
+  const bl=document.getElementById("btnAccLogin"),bs=document.getElementById("btnAccSettings"),br=document.getElementById("btnRename");
+  if(bl)bl.style.display=s?"none":"";if(bs)bs.style.display=s?"":"none";
+  if(br)br.style.display=s?"none":""}
+
+// --- выбор профиля после входа ---
+let curAccLogin=null;
+let twPending=null;
+let twCtx=null;
+function hasLocalProgress(){return !!(playerName&&playerName.length>0)}
+function accHasData(a){if(!a.data)return false;
+  for(const k in a.data){if(a.data[k]&&a.data[k].length)return true}return false}
+function openProfChoice(accLogin){
+  const a=accs();const acc=a[accLogin];if(!acc)return;
+  curAccLogin=accLogin;
+  const s=sess();
+  document.getElementById("profWho").textContent=(s&&s.type==="yandex"?"Яндекс ID: ":"")+acc.name;
+  const loc=hasLocalProgress(),cloud=accHasData(acc);
+  document.getElementById("btnProfCurrent").style.display="";
+  showScreen("profchoice")}
+function profCurrent(){if(!curAccLogin)return;let a=accs();
+  if(!accHasData(a[curAccLogin])){a[curAccLogin].data=snapshotProfile();accsSave(a)}
+  accSyncNow();
+  if(playerName){a=accs();if(a[curAccLogin]){a[curAccLogin].name=playerName;accsSave(a)}}
+  finishLogin("Профиль сохранён в аккаунте!")}
+function profNew(){wipeProfile();sessSet(null);curAccLogin=null;twPending=null;location.reload()}
+function finishLogin(msg){accUpdateSettings();
+  if(playerName){showScreen("menu");flashMessage(msg||"")}
+  else showScreen("name")}
+
+// --- локальный вход/регистрация ---
+function openAuth(){showScreen("auth");const e=document.getElementById("authErr");if(e)e.textContent=""}
+function authEnter(reg){
+  const lg=document.getElementById("accLogin").value.trim();
+  const pw=document.getElementById("accPass").value;
+  const err=document.getElementById("authErr");
+  err.textContent="";
+  if(lg.length<3||lg.length>20||/[!@#$%^&*?.,;:\s]/.test(lg)){err.textContent=langFor("Логин: 3–20 символов, пароль: от 4 символов");playTone(220,.2,"sawtooth",.08);return}
+  if(pw.length<4){err.textContent=langFor("Логин: 3–20 символов, пароль: от 4 символов");playTone(220,.2,"sawtooth",.08);return}
+  const a=accs();
+  if(reg){
+    if(a[lg]){err.textContent=langFor("Такой логин уже занят");playTone(220,.2,"sawtooth",.08);return}
+    a[lg]={provider:"local",name:lg,data:{},created:Date.now(),pass:accHash(pw+"::"+lg)};accsSave(a)
+  }else{
+    const acc=a[lg];
+    if(!acc||acc.provider!=="local"||acc.pass!==accHash(pw+"::"+lg)){err.textContent=langFor("Неверный логин или пароль");playTone(220,.2,"sawtooth",.08);return}
+  }
+  const acc2=a[lg];
+  if(acc2&&acc2.twoFA&&acc2.twoFA.enabled){twPending={type:"local",login:lg,name:lg};
+    twCodeSend(lg);showScreen("code");return}
+  sessSet({type:"local",login:lg,name:lg});
+  openProfChoice(lg)}
+
+// --- Яндекс ID ---
+function yandexAuth(){const st=Math.random().toString(36).slice(2);
+  store.set("snakeOAuthState",st);
+  const u="https://oauth.yandex.ru/authorize?response_type=token&client_id="+YANDEX_CLIENT+
+    "&redirect_uri="+encodeURIComponent(REDIRECT_URI)+"&state="+st;
+  window.location.href=u}
+function yInfo(token,cb){let done=false;
+  window.__yInfoCb=function(d){if(done)return;done=true;cb(d||null);
+    const s=document.getElementById("yinfo");if(s)s.remove()};
+  const s=document.createElement("script");s.id="yinfo";
+  s.onerror=function(){if(!done){done=true;cb(null)}};
+  s.src="https://login.yandex.ru/info?oauth_token="+encodeURIComponent(token)+"&format=json&callback=__yInfoCb";
+  document.head.appendChild(s);
+  setTimeout(function(){if(!done){done=true;cb(null)}},6000)}
+function oauthInit(){
+  const m=location.hash.match(/access_token=([^&]+)/);
+  if(!m)return;
+  const token=m[1];
+  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  store.set("snakeOAuthState","");
+  yInfo(token,function(info){
+    const login=info&&info.login?("ya:"+info.login):("ya:"+accHash(token).slice(0,12));
+    const name=(info&&(info.display_name||info.real_name))||"Яндекс ID игрок";
+    const a=accs();
+    if(!a[login])a[login]={provider:"yandex",name:name,data:{},created:Date.now()};
+    sessSet({type:"yandex",login:login,name:name});
+    openProfChoice(login)})}
+
+// --- настройки аккаунта ---
+function accOpen(){const s=sess();if(!s)return;
+  const a=accs(),acc=a[s.login]||{};
+  document.getElementById("accWho").textContent=langFor("Вы вошли как")+" "+acc.name+" ("+s.login+")";
+  const bp=document.getElementById("btnAccPass");
+  if(bp)bp.style.display=(acc.provider==="local")?"":"none";
+  const bt=document.getElementById("btnTwToggle");
+  if(bt)bt.textContent=(acc.twoFA&&acc.twoFA.enabled)?langFor("🛡 ЗАЩИТА: ВКЛЮЧЕНА"):langFor("🛡 ЗАЩИТА: ВЫКЛЮЧЕНА");
+  showScreen("account")}
+function accLogout(){accSyncNow();sessSet(null);accUpdateSettings();showScreen("settings")}
+let delArm=false;
+function accDelete(){const btn=document.getElementById("btnAccDelete");
+  if(!delArm){delArm=true;btn.textContent=langFor("Нажми ещё раз, чтобы удалить");playTone(220,.2,"sawtooth",.08);
+    setTimeout(()=>{delArm=false;btn.textContent=langFor("🗑 УДАЛИТЬ АККАУНТ")},4000);return}
+  delArm=false;btn.textContent=langFor("🗑 УДАЛИТЬ АККАУНТ");
+  const s=sess();if(s){const a=accs();delete a[s.login];accsSave(a)}
+  sessSet(null);accUpdateSettings();showScreen("settings");
+  flashMessage(langFor("Аккаунт удалён"));playTone(440,.3,"triangle",.1)}
+function accRename(){renaming=true;
+  document.getElementById("btnNameSave").textContent="💾 СОХРАНИТЬ ИМЯ";
+  document.getElementById("newName").value=playerName;showScreen("name")}
+
+// --- тихое сохранение имени: игрок может нажать Войти в аккаунт, не нажав Сохранить ---
+function commitNameSilently(){
+  const input=document.getElementById("newName");
+  if(!input)return false;
+  const val=input.value.trim().replace(/ {2,}/g," ");
+  if(!nameValid(val))return false;
+  if(!playerName){playerName=val.slice(0,24);store.set("snakePlayerName",playerName);
+    const g=document.getElementById("greetLine");
+    if(g)g.textContent="Привет, "+playerName+"! Живая змейка ждёт"}
+  renaming=false;
+  const b=document.getElementById("btnNameSave");
+  if(b)b.textContent="✅ СОХРАНИТЬ И ИГРАТЬ";
+  return true}
+// --- привязка кнопок ---
+function accBind(){
+  const q=id=>document.getElementById(id);
+  q("btnAccStart").addEventListener("click",()=>{commitNameSilently();openAuth()});
+  q("btnAccLogin").addEventListener("click",openAuth);
+  q("btnAccSettings").addEventListener("click",accOpen);
+  q("btnAccBack").addEventListener("click",()=>{showScreen(playerName?"menu":"name")});
+  q("btnAccEnter").addEventListener("click",()=>authEnter(false));
+  q("btnAccReg").addEventListener("click",()=>authEnter(true));
+  q("btnYandex").addEventListener("click",yandexAuth);
+  q("btnProfBack").addEventListener("click",()=>{sessSet(null);curAccLogin=null;showScreen(playerName?"menu":"name")});
+  q("btnProfCurrent").addEventListener("click",profCurrent);
+  q("btnProfNew").addEventListener("click",profNew);
+  q("btnProfCurrent2").addEventListener("click",profCurrent);
+  q("btnProfNew2").addEventListener("click",profNew);
+  q("btnAccLogout").addEventListener("click",accLogout);
+  q("btnAccDelete").addEventListener("click",accDelete);
+  q("btnAccRename").addEventListener("click",accRename);
+  q("btnAccBack2").addEventListener("click",()=>{showScreen("settings")});
+  // сохранение имени тоже попадает в аккаунт
+  q("btnNameSave").addEventListener("click",()=>{setTimeout(()=>{
+    accSyncNow();const s=sess();
+    if(s){const a=accs();if(a[s.login]){a[s.login].name=playerName;accsSave(a)}}},80)})
+  setInterval(accSyncNow,15000);
+  window.addEventListener("pagehide",accSyncNow);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)accSyncNow()});
+  accAutoLogin();
+  accUpdateSettings()}
+document.addEventListener("DOMContentLoaded",accBind);
+if(document.readyState!=="loading")accBind();
+oauthInit();
+Object.assign(I18N,{"🔑 ВОЙТИ В АККАУНТ": {"en": "🔑 SIGN IN TO ACCOUNT", "be": "🔑 УВАЙСЦІ Ў АКАЎНТ", "pl": "🔑 ZALOGUJ SIĘ NA KONTO", "uk": "🔑 УВІЙТИ В АКАУНТ", "lt": "🔑 PRISIJUNGTI PRIE PASKYROS", "lv": "🔑 IEIET PROFILĀ", "et": "🔑 LOGI SISSE KONTOSSE", "kk": "🔑 АККАУНТҚА КІРУ", "ka": "🔑 ანგარიშში შესვლა", "uz": "🔑 HISOBDAN KIRISH", "tr": "🔑 HESABA GİRİŞ", "de": "🔑 KONTO ÖFFNEN", "fr": "🔑 SE CONNECTER AU COMPTE", "es": "🔑 INICIAR SESIÓN EN LA CUENTA", "it": "🔑 ACCEDI ALL'ACCOUNT", "nl": "🔑 INLOGGEN OP ACCOUNT", "zh": "🔑 登录账户", "ja": "🔑 アカウントにログイン", "ko": "🔑 계정에 로그인"}, "👤 НАСТРОЙКИ АККАУНТА": {"en": "👤 ACCOUNT SETTINGS", "be": "👤 НАЛАДЫ АКАЎНТА", "pl": "👤 USTAWIENIA KONTA", "uk": "👤 НАЛАШТУВАННЯ АКАУНТУ", "lt": "👤 PASKYROS NUSTATYMAI", "lv": "👤 PROFILA IESTATĪJUMI", "et": "👤 KONTO SEADED", "kk": "👤 АККАУНТ ПАРАМЕТРЛЕРІ", "ka": "👤 ანგარიშის პარამეტრები", "uz": "👤 HISOB SOZLAMALARI", "tr": "👤 HESAP AYARLARI", "de": "👤 KONTO-EINSTELLUNGEN", "fr": "👤 PARAMÈTRES DU COMPTE", "es": "👤 AJUSTES DE LA CUENTA", "it": "👤 IMPOSTAZIONI ACCOUNT", "nl": "👤 ACCOUNTINSTELLINGEN", "zh": "👤 账户设置", "ja": "👤 アカウント設定", "ko": "👤 계정 설정"}, "✏️ ИЗМЕНИТЬ ИМЯ ПРОФИЛЯ": {"en": "✏️ CHANGE PROFILE NAME", "be": "✏️ ЗМЯНІЦЬ ІМЯ ПРОФІЛЯ", "pl": "✏️ ZMIEŃ NAZWĘ PROFILU", "uk": "✏️ ЗМІНИТИ ІМ'Я ПРОФІЛЮ", "lt": "✏️ KEISTI PROFIČIO VARDĄ", "lv": "✏️ MAINĪT PROFILA VĀRDU", "et": "✏️ MUUDA PROFIILI NIMI", "kk": "✏️ ПРОФИЛЬ АТЫН ӨЗГЕРТУ", "ka": "✏️ შეცვალე პროფილის სახელი", "uz": "✏️ PROFIL ISMINI O'ZGARTIRISH", "tr": "✏️ PROFİL ADINI DEĞİŞTİR", "de": "✏️ PROFILNAMEN ÄNDERN", "fr": "✏️ CHANGER LE NOM DU PROFIL", "es": "✏️ CAMBIAR EL NOMBRE DEL PERFIL", "it": "✏️ CAMBIA NOME DEL PROFILO", "nl": "✏️ PROFIELNAAM WIJZIGEN", "zh": "✏️ 更改个人资料名", "ja": "✏️ プロフィール名を変更", "ko": "✏️ 프로필 이름 변경"}, "🚪 ВЫЙТИ ИЗ АККАУНТА": {"en": "🚪 SIGN OUT", "be": "🚪 ВЫЙСЦІ З АКАЎНТА", "pl": "🚪 WYLOGUJ SIĘ", "uk": "🚪 ВИЙТИ З АКАУНТУ", "lt": "🚪 ATSIJUNGTI", "lv": "🚪 IZRAKSTĪTIES", "et": "🚪 LOGI VÄLJA", "kk": "🚪 АККАУНТТАН ШЫҒУ", "ka": "🚪 ანგარიშიდან გასვლა", "uz": "🚪 HISOBDAN CHIQISH", "tr": "🚪 HESAPTAN ÇIK", "de": "🚪 KONTO VERLASSEN", "fr": "🚪 SE DÉCONNECTER", "es": "🚪 CERRAR SESIÓN", "it": "🚪 ESCI DALL'ACCOUNT", "nl": "🚪 UITLOGGEN", "zh": "🚪 退出账户", "ja": "🚪 ログアウト", "ko": "🚪 로그아웃"}, "🗑 УДАЛИТЬ АККАУНТ": {"en": "🗑 DELETE ACCOUNT", "be": "🗑 ВЫДАЛІЦЬ АКАЎНТ", "pl": "🗑 USUŃ KONTO", "uk": "🗑 ВИДАЛИТИ АКАУНТ", "lt": "🗑 IŠTRINTI PASKYRĄ", "lv": "🗑 DZĒST PROFILU", "et": "🗑 KUSTUTA KONTO", "kk": "🗑 АККАУНТТЫ ЖОЮ", "ka": "🗑 ანგარიშის წაშლა", "uz": "🗑 HISOBNI O'CHIRISH", "tr": "🗑 HESABI SİL", "de": "🗑 KONTO LÖSCHEN", "fr": "🗑 SUPPRIMER LE COMPTE", "es": "🗑 ELIMINAR LA CUENTA", "it": "🗑 ELIMINA ACCOUNT", "nl": "🗑 ACCOUNT VERWIJDEREN", "zh": "🗑 删除账户", "ja": "🗑 アカウントを削除", "ko": "🗑 계정 삭제"}, "🔐 ВХОД В АККАУНТ": {"en": "🔐 SIGN IN", "be": "🔐 УВАХОД У АКАЎНТ", "pl": "🔐 LOGOWANIE", "uk": "🔐 ВХІД В АКАУНТ", "lt": "🔐 PRISIJUNGIMAS", "lv": "🔐 PIETEIKŠANĀS", "et": "🔐 SISSELOGIMINE", "kk": "🔐 АККАУНТҚА КІРУ", "ka": "🔐 ანგარიშში შესვლა", "uz": "🔐 HISOBDAN KIRISH", "tr": "🔐 HESABA GİRİŞ", "de": "🔐 KONTO-ANMELDUNG", "fr": "🔐 CONNEXION AU COMPTE", "es": "🔐 INICIO DE SESIÓN", "it": "🔐 ACCESSO ALL'ACCOUNT", "nl": "🔐 INLOGGEN", "zh": "🔐 登录账户", "ja": "🔐 ログイン", "ko": "🔐 로그인"}, "Логин": {"en": "Login", "be": "Лагін", "pl": "Login", "uk": "Логін", "lt": "Prisijungimo vardas", "lv": "Pieteikšanās vārds", "et": "Kasutajanimi", "kk": "Логин", "ka": "ლოგინი", "uz": "Login", "tr": "Kullanıcı adı", "de": "Benutzername", "fr": "Identifiant", "es": "Usuario", "it": "Nome utente", "nl": "Gebruikersnaam", "zh": "登录名", "ja": "ログイン名", "ko": "아이디"}, "Пароль": {"en": "Password", "be": "Пароль", "pl": "Hasło", "uk": "Пароль", "lt": "Slaptažodis", "lv": "Parole", "et": "Salasõna", "kk": "Құпиясөз", "ka": "პაროლი", "uz": "Parol", "tr": "Şifre", "de": "Passwort", "fr": "Mot de passe", "es": "Contraseña", "it": "Password", "nl": "Wachtwoord", "zh": "密码", "ja": "パスワード", "ko": "비밀번호"}, "🔑 ВОЙТИ": {"en": "🔑 SIGN IN", "be": "🔑 УВАЙСЦІ", "pl": "🔑 ZALOGUJ SIĘ", "uk": "🔑 УВІЙТИ", "lt": "🔑 PRISIJUNGTI", "lv": "🔑 IEIET", "et": "🔑 LOGI SISSE", "kk": "🔑 КІРУ", "ka": "🔑 შესვლა", "uz": "🔑 KIRISH", "tr": "🔑 GİRİŞ", "de": "🔑 ANMELDEN", "fr": "🔑 SE CONNECTER", "es": "🔑 ENTRAR", "it": "🔑 ACCEDI", "nl": "🔑 INLOGGEN", "zh": "🔑 登录", "ja": "🔑 ログイン", "ko": "🔑 로그인"}, "🆕 РЕГИСТРАЦИЯ": {"en": "🆕 REGISTER", "be": "🆕 РЭГІСТРАЦЫЯ", "pl": "🆕 REJESTRACJA", "uk": "🆕 РЕЄСТРАЦІЯ", "lt": "🆕 REGISTRACIJA", "lv": "🆕 REĢISTRĀCIJA", "et": "🆕 REGISTREERIMINE", "kk": "🆕 ТІРКЕУ", "ka": "🆕 რეგისტრაცია", "uz": "🆕 RO'YXATDAN O'TISH", "tr": "🆕 KAYIT OL", "de": "🆕 REGISTRIEREN", "fr": "🆕 S'INSCRIRE", "es": "🆕 REGISTRARSE", "it": "🆕 REGISTRATI", "nl": "🆕 REGISTREREN", "zh": "🆕 注册", "ja": "🆕 新規登録", "ko": "🆕 회원가입"}, "или войди через": {"en": "or sign in with", "be": "ці увайдзі праз", "pl": "lub zaloguj przez", "uk": "або увійди через", "lt": "arba prisijunk per", "lv": "vai ieeiet caur", "et": "või logi sisse läbi", "kk": "немесе кір", "ka": "ან შედი", "uz": "yoki kiring orqali", "tr": "veya giriş yap", "de": "oder anmelden über", "fr": "ou connecte-toi via", "es": "o entra con", "it": "oppure accedi con", "nl": "of log in met", "zh": "或通过以下方式登录", "ja": "またはログイン", "ko": "또는 로그인"}, "🅨 ВОЙТИ С ЯНДЕКС ID": {"en": "🅨 SIGN IN WITH YANDEX ID", "be": "🅨 УВАЙСЦІ ПРАЗ ЯНДЭКС ID", "pl": "🅨 ZALOGUJ PRZEZ YANDEX ID", "uk": "🅨 УВІЙТИ ЧЕРЕЗ ЯНДЕКС ID", "lt": "🅨 PRISIJUNGTI SU YANDEX ID", "lv": "🅨 IEIET AR YANDEX ID", "et": "🅨 LOGI SISSE YANDEX ID KAUDU", "kk": "🅨 YANDEX ID АРҚЫЛЫ КІРУ", "ka": "🅨 YANDEX ID-ით შესვლა", "uz": "🅨 YANDEX ID ORQALI KIRISH", "tr": "🅨 YANDEX ID İLE GİRİŞ", "de": "🅨 MIT YANDEX ID ANMELDEN", "fr": "🅨 SE CONNECTER AVEC YANDEX ID", "es": "🅨 INICIAR SESIÓN CON YANDEX ID", "it": "🅨 ACCEDI CON YANDEX ID", "nl": "🅨 INLOGGEN MET YANDEX ID", "zh": "🅨 使用 Yandex ID 登录", "ja": "🅨 Yandex ID でログイン", "ko": "🅨 Yandex ID로 로그인"}, "Пароль хранится только на этом устройстве": {"en": "The password is stored only on this device", "be": "Пароль захоўваецца толькі на гэтай прыладзе", "pl": "Hasło jest przechowywane tylko na tym urządzeniu", "uk": "Пароль зберігається лише на цьому пристрої", "lt": "Slaptažodis saugomas tik šiame įrenginyje", "lv": " parole tiek glabāta tikai šajā ierīcē", "et": "Salasõna säilitatakse ainult selles seadmes", "kk": "Құпиясөз тек осы құрылғыда сақталады", "ka": "პაროლი ინახება მხოლოდ ამ მოწყობილობაზე", "uz": "Parol faqat shu qurilmada saqlanadi", "tr": "Şifre yalnızca bu cihazda saklanır", "de": "Das Passwort wird nur auf diesem Gerät gespeichert", "fr": "Le mot de passe est enregistré uniquement sur cet appareil", "es": "La contraseña se guarda solo en este dispositivo", "it": "La password è salvata solo su questo dispositivo", "nl": "Het wachtwoord wordt alleen op dit apparaat opgeslagen", "zh": "密码仅保存在此设备上", "ja": "パスワードはこの端末にのみ保存されます", "ko": "비밀번호는 이 기기에만 저장됩니다"}, "ВЫБЕРИ ПРОФИЛЬ": {"en": "CHOOSE A PROFILE", "be": "ВЫБЕРЫ ПРОФІЛЬ", "pl": "WYBIERZ PROFIL", "uk": "ВИБЕРИ ПРОФІЛЬ", "lt": "PASIRINK PROFĮLĮ", "lv": "IZVĒLIES PROFILU", "et": "VALI PROFIL", "kk": "ПРОФИЛЬДІ ТАНДА", "ka": "აირჩიე პროფილი", "uz": "PROFILNI TANLANG", "tr": "PROFİL SEÇ", "de": "PROFIL WÄHLEN", "fr": "CHOISIS UN PROFIL", "es": "ELIGE UN PERFIL", "it": "SCEGLI UN PROFILO", "nl": "KIES EEN PROFIEL", "zh": "选择资料", "ja": "プロフィールを選ぶ", "ko": "프로필 선택"}, "✔️ ВОЙТИ НА ТЕКУЩИЙ ПРОФИЛЬ": {"en": "✔️ KEEP CURRENT PROFILE", "be": "✔️ УВАЙСЦІ НА БЯГУЧЫ ПРОФІЛЬ", "pl": "✔️ WEJDŹ NA OBECNY PROFIL", "uk": "✔️ УВІЙТИ НА ПОТОЧНИЙ ПРОФІЛЬ", "lt": "✔️ NAUDOTI DABARTINĮ PROFĮLĮ", "lv": "✔️ TURPINĀT PAŠREIZĒJO PROFILU", "et": "✔️ JÄTKA PRAEGUST PROFILI", "kk": "✔️ АҒЫМДАҒЫ ПРОФИЛЬДІ АШУ", "ka": "✔️ შედი მიმდინარე პროფილში", "uz": "✔️ JORIY PROFILGA KIRISH", "tr": "✔️ MEVCUT PROFİLE GİR", "de": "✔️ AKTUELLES PROFIL BEHALTEN", "fr": "✔️ GARDER LE PROFIL ACTUEL", "es": "✔️ ENTRAR AL PERFIL ACTUAL", "it": "✔️ USA IL PROFILO ATTUALE", "nl": "✔️ DOORGAAN MET HUIDIG PROFIEL", "zh": "✔️ 使用当前资料", "ja": "✔️ 現在のプロフィールで続ける", "ko": "✔️ 현재 프로필로 계속"}, "🔁 ЗАМЕНИТЬ НА ВАШ ПРОФИЛЬ": {"en": "🔁 REPLACE WITH YOUR PROFILE", "be": "🔁 ЗАМЯНІЦЬ НА ВАШ ПРОФІЛЬ", "pl": "🔁 ZASTĄP TWOIM PROFILEM", "uk": "🔁 ЗАМІНИТИ НА ВАШ ПРОФІЛЬ", "lt": "🔁 PAKEISTI JŪSŲ PROFILIU", "lv": "🔁 AIZSTĀT AR TAVU PROFILU", "et": "🔁 ASENDA SU PROFILIGA", "kk": "🔁 ПРОФИЛЬДІ АЛМАСТЫРУ", "ka": "🔁 შეცვალე შენი პროფილით", "uz": "🔁 PROFILINGIZ BILAN ALMASHTIRISH", "tr": "🔁 PROFİLİNLE DEĞİŞTİR", "de": "🔁 MIT DEINEM PROFIL ERSETZEN", "fr": "🔁 REMPLACER PAR TON PROFIL", "es": "🔁 REEMPLAZAR CON TU PERFIL", "it": "🔁 SOSTITUISCI COL TUO PROFILO", "nl": "🔁 VERVANG DOOR JOUW PROFIEL", "zh": "🔁 替换为你的资料", "ja": "🔁 自分のプロフィールに置き換える", "ko": "🔁 내 프로필로 바꾸기"}, "🆕 ПЕРЕСОЗДАТЬ ПРОФИЛЬ": {"en": "🆕 START FRESH PROFILE", "be": "🆕 СТВОРЫЦЬ ПРОФІЛЬ ЗНОВУ", "pl": "🆕 UTWÓRZ PROFIL OD NOWA", "uk": "🆕 СТВОРИТИ ПРОФІЛЬ ЗНОВУ", "lt": "🆕 SUKURTI PROFĮLĮ IŠ NAUJO", "lv": "🆕 IZVEIDOT PROFILU NO JAUNA", "et": "🆕 LOO PROFIL UUESTI", "kk": "🆕 ПРОФИЛЬДІ ҚАЙТА ЖАСАУ", "ka": "🆕 პროფილი თავიდან", "uz": "🆕 PROFILNI QAYTA YARATISH", "tr": "🆕 PROFİLİ YENİDEN OLUŞTUR", "de": "🆕 PROFIL NEU ANLEGEN", "fr": "🆕 RECRÉER LE PROFIL", "es": "🆕 CREAR PERFIL DE NUEVO", "it": "🆕 RICREA IL PROFILO", "nl": "🆕 PROFIEL OPNIEUW MAKEN", "zh": "🆕 重新创建资料", "ja": "🆕 プロフィールを作り直す", "ko": "🆕 프로필 새로 만들기"}, "Вы вошли как": {"en": "You are signed in as", "be": "Ты ўвайшоў як", "pl": "Jesteś zalogowany jako", "uk": "Ти увійшов як", "lt": "Tu prisijungęs kaip", "lv": "Tu ieejis kā", "et": "Oled sisse loginud kui", "kk": "Сіз кірдіңіз:", "ka": "შეხ შესული როგორც", "uz": "Siz kirdingiz:", "tr": "Giriş yaptın:", "de": "Du bist angemeldet als", "fr": "Tu es connecté en tant que", "es": "Has entrado como", "it": "Sei entrato come", "nl": "Je bent ingelogd als", "zh": "你已登录为", "ja": "ログイン中:", "ko": "로그인 계정:"}, "Профиль сохранён в аккаунте!": {"en": "Profile saved to account!", "be": "Профіль захаваны ў акаўнце!", "pl": "Profil zapisany na koncie!", "uk": "Профіль збережено в акаунті!", "lt": "Profilis išsaugotas paskyroje!", "lv": "Profils saglabāts profilā!", "et": "Profiil salvestatud kontosse!", "kk": "Профиль аккаунтқа сақталды!", "ka": "პროფილი შენახულია ანგარიშში!", "uz": "Profil hisobga saqlandi!", "tr": "Profil hesaba kaydedildi!", "de": "Profil im Konto gespeichert!", "fr": "Profil enregistré dans le compte !", "es": "¡Perfil guardado en la cuenta!", "it": "Profilo salvato nell'account!", "nl": "Profiel in account opgeslagen!", "zh": "资料已保存到账户！", "ja": "プロフィールをアカウントに保存しました！", "ko": "프로필이 계정에 저장되었습니다!"}, "Аккаунт удалён": {"en": "Account deleted", "be": "Акаўнт выдалены", "pl": "Konto usunięte", "uk": "Акаунт видалено", "lt": "Paskyra ištrinta", "lv": "Profils dzēsts", "et": "Konto kustutatud", "kk": "Аккаунт жойылды", "ka": "ანგარიში წაშლილია", "uz": "Hisob o'chirildi", "tr": "Hesap silindi", "de": "Konto gelöscht", "fr": "Compte supprimé", "es": "Cuenta eliminada", "it": "Account eliminato", "nl": "Account verwijderd", "zh": "账户已删除", "ja": "アカウントを削除しました", "ko": "계정이 삭제되었습니다"}, "Такой логин уже занят": {"en": "This login is already taken", "be": "Такі лагін ужо заняты", "pl": "Taki login już istnieje", "uk": "Такий логін уже зайнятий", "lt": "Šis prisijungimas užimtas", "lv": "Šis vārds jau aizņemts", "et": "See kasutajanimi on juba kasutusel", "kk": "Бұл логин бұрын алынған", "ka": "ეს ლოგინი უკვე დაკავებულია", "uz": "Bu login allaqachon band", "tr": "Bu kullanıcı adı zaten alınmış", "de": "Dieser Login ist schon vergeben", "fr": "Cet identifiant est déjà pris", "es": "Ese usuario ya está en uso", "it": "Questo nome utente è già in uso", "nl": "Deze gebruikersnaam is al in gebruik", "zh": "该登录名已被占用", "ja": "そのログイン名は使われています", "ko": "이 아이디는 이미 사용 중입니다"}, "Неверный логин или пароль": {"en": "Wrong login or password", "be": "Няправільны лагін ці пароль", "pl": "Nieprawidłowy login lub hasło", "uk": "Невірний логін або пароль", "lt": "Netinkamas prisijungimas arba slaptažodis", "lv": "Nepareizs vārds vai parole", "et": "Vale kasutajanimi või salasõna", "kk": "Логин немесе құпиясөз қате", "ka": "არასწორი ლოგინი ან პაროლი", "uz": "Login yoki parol xato", "tr": "Kullanıcı adı veya şifre yanlış", "de": "Falscher Login oder falsches Passwort", "fr": "Identifiant ou mot de passe incorrect", "es": "Usuario o contraseña incorrectos", "it": "Nome utente o password errati", "nl": "Verkeerde gebruikersnaam of wachtwoord", "zh": "登录名或密码错误", "ja": "ログイン名またはパスワードが違います", "ko": "아이디 또는 비밀번호가 틀렸습니다"}, "Логин: 3–20 символов, пароль: от 4 символов": {"en": "Login: 3–20 characters, password: 4+ characters", "be": "Лагін: 3–20 знакаў, пароль: ад 4 знакаў", "pl": "Login: 3–20 znaków, hasło: od 4 znaków", "uk": "Логін: 3–20 символів, пароль: від 4 символів", "lt": "Prisijungimas: 3–20 simbolių, slaptažodis: 4+", "lv": "Vārds: 3–20 zīmes, parole: no 4 zīmēm", "et": "Kasutajanimi: 3–20 tähemärki, salasõna: 4+", "kk": "Логин: 3–20 таңба, құпиясөз: 4+", "ka": "ლოგინი: 3–20 სიმბოლო, პაროლი: 4+", "uz": "Login: 3–20 belgi, parol: 4+", "tr": "Kullanıcı adı: 3–20 karakter, şifre: 4+", "de": "Login: 3–20 Zeichen, Passwort: ab 4 Zeichen", "fr": "Identifiant : 3–20 caractères, mot de passe : 4+", "es": "Usuario: 3–20 caracteres, contraseña: 4+", "it": "Nome utente: 3–20 caratteri, password: 4+", "nl": "Gebruikersnaam: 3–20 tekens, wachtwoord: 4+", "zh": "登录名：3–20个字符，密码：4个以上", "ja": "ログイン名：3〜20文字、パスワード：4文字以上", "ko": "아이디: 3–20자, 비밀번호: 4자 이상"}, "Нажми ещё раз, чтобы удалить": {"en": "Press again to delete", "be": "Націсьні яшчэ раз", "pl": "Naciśnij jeszcze raz, aby usunąć", "uk": "Натисни ще раз, щоб видалити", "lt": "Spausk dar kartą, kad ištrintum", "lv": "Nospied vēlreiz, lai dzēstu", "et": "Vajuta uuesti kustutamiseks", "kk": "Жою үшін тағы бас", "ka": "გასაწმენდად კიდევ დააჭირე", "uz": "O'chirish uchun yana bosing", "tr": "Silmek için tekrar dokun", "de": "Zum Löschen nochmal drücken", "fr": "Appuie encore pour supprimer", "es": "Pulsa otra vez para borrar", "it": "Premi ancora per eliminare", "nl": "Druk nogmaals om te verwijderen", "zh": "再按一次即可删除", "ja": "もう一度押すと削除されます", "ko": "한 번 더 누르면 삭제됩니다"}});
+if(gameLang!=="ru")applyLangTree(document.body);
+</script>
+
+
+<script>
+"use strict";
+// ==================== ПАРОЛЬ + ДВУХЭТАПНАЯ АУТЕНТИФИКАЦИЯ ====================
+// Для реальной отправки писем зарегистрируйся на emailjs.com и впиши три ключа:
+// MAILCFG={serviceId:"service_xxx",templateId:"template_xxx",publicKey:"xxx"}
+const MAILCFG={serviceId:"",templateId:"",publicKey:""};
+function sendMail(to,code){
+  if(!MAILCFG.serviceId||!MAILCFG.templateId||!MAILCFG.publicKey)return false;
+  try{
+    fetch("https://api.emailjs.com/api/v1.0/email/send",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({service_id:MAILCFG.serviceId,template_id:MAILCFG.templateId,
+        user_id:MAILCFG.publicKey,template_params:{to_email:to,passcode:code,code:code}})
+    }).catch(function(){});
+    return true;
+  }catch(e){return false}
+}
+function twAcc(){const s=sess();if(!s)return null;const a=accs();return a[s.login]?{a:a,acc:a[s.login]}:null}
+function q6(id){return document.getElementById(id)}
+function twCodeSend(login,kind){
+  const a=accs(),acc=a[login];if(!acc)return;
+  const code=String(Math.floor(100000+Math.random()*900000));
+  acc.twoFA=acc.twoFA||{enabled:false,email:"",phone:""};
+  acc.twoFA.pending={code:code,exp:Date.now()+5*60*1000,attempts:0};
+  accsSave(a);
+  const info=q6("codeInfo"),demo=q6("codeDemo"),err=q6("codeErr");
+  if(err)err.textContent="";
+  const target=acc.twoFA.email?("email "+acc.twoFA.email):(acc.twoFA.phone?("SMS "+acc.twoFA.phone):"");
+  if(info)info.textContent=langFor("Код отправлен на")+": "+target;
+  const sent=acc.twoFA.email?sendMail(acc.twoFA.email,code):false;
+  if(demo){demo.style.display="";demo.textContent=sent?langFor("Письмо отправлено, проверь почту"):langFor("Демо-режим: код для игры")+": "+code}
+}
+function twVerify(){
+  const err=q6("codeErr");if(err)err.textContent="";
+  const a=accs();
+  let login=twCtx&&twCtx.login,kind=twCtx&&twCtx.kind;
+  if(!login&&twPending){login=twPending.login;kind="login"}
+  const acc=login?a[login]:null;
+  if(!acc||!acc.twoFA||!acc.twoFA.pending){if(err)err.textContent=langFor("Код устарел — отправь новый");return}
+  const p=acc.twoFA.pending;
+  if(Date.now()>p.exp){if(err)err.textContent=langFor("Код устарел — отправь новый");return}
+  if((p.attempts||0)>=5){if(err)err.textContent=langFor("Слишком много попыток — код отправлен заново");twCodeSend(login,kind);return}
+  const val=q6("codeInput").value.trim();
+  if(val!==p.code){p.attempts=(p.attempts||0)+1;accsSave(a);
+    if(err)err.textContent=langFor("Неверный код");playTone(220,.2,"sawtooth",.08);return}
+  delete acc.twoFA.pending;accsSave(a);
+  playTone(880,.2,"triangle",.1);playTone(1175,.25,"triangle",.1,.12);
+  if(kind==="twsetup"){
+    acc.twoFA.enabled=true;accsSave(a);
+    if(q6("codeInput"))q6("codeInput").value="";
+    flashMessage(langFor("🛡 Защита включена! Данные сохранены"));
+    if(typeof updateAccButtons==="function")updateAccButtons();
+    showScreen("account");return}
+  // вход в аккаунт
+  const s=twPending||{type:"local",login:login,name:login};
+  twPending=null;twCtx=null;
+  if(q6("codeInput"))q6("codeInput").value="";
+  sessSet(s);openProfChoice(login)}
+function twOpen(){
+  const t=twAcc();if(!t)return;
+  const acc=t.acc;
+  acc.twoFA=acc.twoFA||{enabled:false,email:"",phone:""};
+  q6("twState").textContent=acc.twoFA.enabled?langFor("Защита включена. Данные сохранены и не удалятся."):langFor("Защита выключена. Данные не удаляются.");
+  if(acc.twoFA.email)q6("twEmail").value=acc.twoFA.email;
+  if(acc.twoFA.phone)q6("twPhone").value=acc.twoFA.phone;
+  const first=!(acc.twoFA.email||acc.twoFA.phone);
+  q6("btnTwEdit").style.display=first?"none":"";
+  showScreen("2fa")}
+function twEnable(){
+  const t=twAcc();if(!t)return;
+  const a=t.a,acc=t.acc,err=q6("twErr");
+  err.textContent="";
+  acc.twoFA=acc.twoFA||{enabled:false,email:"",phone:""};
+  let em=q6("twEmail").value.trim(),ph=q6("twPhone").value.trim();
+  if(!em&&!ph&&acc.twoFA.email){em=acc.twoFA.email}   // данные сохранённые раньше
+  if(!em&&!ph&&acc.twoFA.phone){ph=acc.twoFA.phone}
+  if(!em&&!ph){err.textContent=langFor("Укажи email или телефон");playTone(220,.2,"sawtooth",.08);return}
+  if(em&&!/^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$/.test(em)){err.textContent=langFor("Проверь email");playTone(220,.2,"sawtooth",.08);return}
+  if(ph&&!/^\+?[0-9]{7,15}$/.test(ph)){err.textContent=langFor("Проверь телефон: +375291234567");playTone(220,.2,"sawtooth",.08);return}
+  acc.twoFA.email=em||acc.twoFA.email||"";
+  acc.twoFA.phone=ph||acc.twoFA.phone||"";
+  accsSave(a);
+  twCtx={login:sess().login,kind:"twsetup"};
+  twCodeSend(sess().login,"twsetup");
+  showScreen("code")}
+function twBack(){
+  const t=twAcc();if(t&&t.acc.twoFA)delete t.acc.twoFA.pending;
+  if(t)accsSave(t.a);
+  showScreen(t&&t.acc.twoFA&&t.acc.twoFA.enabled?"account":"account")}
+function passOpen(){
+  const s=sess();if(!s)return;const a=accs(),acc=a[s.login]||{};
+  if(acc.provider!=="local"){flashMessage(langFor("У аккаунта Яндекс ID пароля игры нет"));return}
+  q6("passWho").textContent=langFor("Аккаунт")+": "+s.login;
+  q6("passOld").value="";q6("passNew").value="";q6("passRep").value="";
+  q6("passErr").textContent="";
+  showScreen("pass")}
+function passSave(){
+  const s=sess();if(!s)return;const a=accs(),acc=a[s.login];
+  if(!acc||acc.provider!=="local")return;
+  const o=q6("passOld").value,n1=q6("passNew").value,n2=q6("passRep").value,err=q6("passErr");
+  err.textContent="";
+  if(acc.pass!==accHash(o+"::"+s.login)){err.textContent=langFor("Старый пароль неверен");playTone(220,.2,"sawtooth",.08);return}
+  if(n1.length<4){err.textContent=langFor("Пароль: от 4 символов");playTone(220,.2,"sawtooth",.08);return}
+  if(n1!==n2){err.textContent=langFor("Пароли не совпадают");playTone(220,.2,"sawtooth",.08);return}
+  acc.pass=accHash(n1+"::"+s.login);accsSave(a);
+  flashMessage(langFor("Пароль изменён"));playTone(880,.2,"triangle",.1);showScreen("account")}
+q6("btnAccPass").addEventListener("click",passOpen);
+q6("btnPassSave").addEventListener("click",passSave);
+q6("btnPassBack").addEventListener("click",()=>showScreen("account"));
+q6("btnTwToggle").addEventListener("click",twOpen);
+q6("btnTwEnable").addEventListener("click",twEnable);
+q6("btnTwEdit").addEventListener("click",()=>{q6("btnTwEdit").style.display="none"});
+q6("btnTwBack").addEventListener("click",twBack);
+q6("btnCodeOk").addEventListener("click",twVerify);
+q6("btnCodeResend").addEventListener("click",()=>{
+  const login=(twCtx&&twCtx.login)||(twPending&&twPending.login);
+  if(login)twCodeSend(login,(twCtx&&twCtx.kind)||"login")});
+q6("btnCodeBack").addEventListener("click",()=>{
+  const login=(twCtx&&twCtx.login)||(twPending&&twPending.login);
+  if(twCtx&&twCtx.login){const a=accs(),acc=a[twCtx.login];if(acc&&acc.twoFA)delete acc.twoFA.pending;accsSave(a)}
+  twCtx=null;twPending=null;q6("codeInput").value="";
+  showScreen(login?"auth":"name")});
+q6("codeInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();twVerify()}});
+Object.assign(I18N,{
+"🛡 ЗАЩИТА: ВКЛЮЧЕНА":{"en":"🛡 PROTECTION: ON","be":"🛡 АХОВА: УКЛЮЧЕНА","pl":"🛡 OCHRONA: WŁĄCZONA","uk":"🛡 ЗАХИСТ: УВІМКНЕНО","de":"🛡 SCHUTZ: AN","fr":"🛡 PROTECTION : ACTIVÉE","es":"🛡 PROTECCIÓN: ACTIVADA","it":"🛡 PROTEZIONE: ATTIVA","tr":"🛡 KORUMA: AÇIK","zh":"🛡 保护已开启","ja":"🛡 保護：オン","ko":"🛡 보호: 켜짐"},
+"🛡 ЗАЩИТА: ВЫКЛЮЧЕНА":{"en":"🛡 PROTECTION: OFF","be":"🛡 АХОВА: ВЫКЛЮЧЕНА","pl":"🛡 OCHRONA: WYŁĄCZONA","uk":"🛡 ЗАХИСТ: ВИМКНЕНО","de":"🛡 SCHUTZ: AUS","fr":"🛡 PROTECTION : DÉSACTIVÉE","es":"🛡 PROTECCIÓN: DESACTIVADA","it":"🛡 PROTEZIONE: DISATTIVA","tr":"🛡 KORUMA: KAPALI","zh":"🛡 保护已关闭","ja":"🛡 保護：オフ","ko":"🛡 보호: 꺼짐"},
+"🔑 СМЕНИТЬ ПАРОЛЬ":{"en":"🔑 CHANGE PASSWORD","be":"🔑 ЗМЯНІЦЬ ПАРОЛЬ","pl":"🔑 ZMIEŃ HASŁO","uk":"🔑 ЗМІНИТИ ПАРОЛЬ","de":"🔑 PASSWORT ÄNDERN","fr":"🔑 CHANGER LE MOT DE PASSE","es":"🔑 CAMBIAR CONTRASEÑA","it":"🔑 CAMBIA PASSWORD","tr":"🔑 ŞİFRE DEĞİŞTİR","zh":"🔑 更改密码","ja":"🔑 パスワード変更","ko":"🔑 비밀번호 변경"},
+"Пароли не совпадают":{"en":"Passwords do not match","be":"Паролі не супадаюць","pl":"Hasła nie są zgodne","uk":"Паролі не збігаються","de":"Passwörter stimmen nicht überein","fr":"Les mots de passe ne correspondent pas","es":"Las contraseñas no coinciden","it":"Le password non corrispondono","tr":"Şifreler eşleşmiyor","zh":"密码不一致","ja":"パスワードが一致しません","ko":"비밀번호가 일치하지 않습니다"},
+"Старый пароль неверен":{"en":"Old password is wrong","be":"Стары пароль няправільны","pl":"Stare hasło jest nieprawidłowe","uk":"Старий пароль невірний","de":"Altes Passwort ist falsch","fr":"Ancien mot de passe incorrect","es":"La contraseña antigua es incorrecta","it":"La vecchia password è errata","tr":"Eski şifre yanlış","zh":"旧密码错误","ja":"旧パスワードが違います","ko":"이전 비밀번호가 틀렸습니다"},
+"Пароль изменён":{"en":"Password changed","be":"Пароль зменены","pl":"Hasło zmienione","uk":"Пароль змінено","de":"Passwort geändert","fr":"Mot de passe modifié","es":"Contraseña cambiada","it":"Password modificata","tr":"Şifre değiştirildi","zh":"密码已更改","ja":"パスワードが変更されました","ko":"비밀번호가 변경되었습니다"},
+"Укажи email или телефон":{"en":"Enter email or phone","be":"Укажы email ці тэлефон","pl":"Podaj email lub telefon","uk":"Вкажи email або телефон","de":"E-Mail oder Telefon angeben","fr":"Indique e-mail ou téléphone","es":"Introduce email o teléfono","it":"Inserisci email o telefono","tr":"E-posta veya telefon gir","zh":"请填写邮箱或电话","ja":"メールまたは電話を入力","ko":"이메일 또는 전화 입력"},
+"Проверь email":{"en":"Check the email address","be":"Правер email","pl":"Sprawdź email","uk":"Перевір email","de":"E-Mail prüfen","fr":"Vérifie l'e-mail","es":"Revisa el email","it":"Controlla l'email","tr":"E-postayı kontrol et","zh":"请检查邮箱","ja":"メールを確認してください","ko":"이메일 확인"},
+"Проверь телефон: +375291234567":{"en":"Check the phone: +375291234567","pl":"Sprawdź telefon: +375291234567","uk":"Перевір телефон: +375291234567","de":"Telefon prüfen: +375291234567","zh":"请检查电话：+375291234567"},
+"Код отправлен на":{"en":"Code sent to","be":"Код адпраўлены на","pl":"Kod wysłany na","uk":"Код надіслано на","de":"Code gesendet an","fr":"Code envoyé à","es":"Código enviado a","it":"Codice inviato a","tr":"Kod gönderildi:","zh":"验证码已发送至","ja":"コードを送信しました：","ko":"코드 전송됨:"},
+"Письмо отправлено, проверь почту":{"en":"Email sent, check your inbox","be":"Ліст адпраўлены, правер пошту","pl":"E-mail wysłany, sprawdź pocztę","uk":"Лист надіслано, перевір пошту","de":"E-Mail gesendet, prüfe dein Postfach","fr":"E-mail envoyé, vérifie ta boîte","es":"Correo enviado, revisa tu bandeja","it":"E-mail inviata, controlla la posta","tr":"E-posta gönderildi, kutunu kontrol et","zh":"邮件已发送，请查收","ja":"メールを送信しました","ko":"이메일이 전송되었습니다"},
+"Демо-режим: код для игры":{"en":"Demo mode: game code","be":"Дэма-рэжым: код для гульні","pl":"Tryb demo: kod gry","uk":"Демо-режим: код гри","de":"Demo-Modus: Spielcode","fr":"Mode démo : code du jeu","es":"Modo demo: código del juego","it":"Modalità demo: codice del gioco","tr":"Demo modu: oyun kodu","zh":"演示模式：游戏验证码","ja":"デモモード：ゲームのコード","ko":"데모 모드: 게임 코드"},
+"Неверный код":{"en":"Wrong code","be":"Няправільны код","pl":"Nieprawidłowy kod","uk":"Невірний код","de":"Falscher Code","fr":"Code incorrect","es":"Código incorrecto","it":"Codice errato","tr":"Yanlış kod","zh":"验证码错误","ja":"コードが違います","ko":"코드가 틀렸습니다"},
+"Код устарел — отправь новый":{"en":"Code expired — send a new one","be":"Код састарэў — адправі новы","pl":"Kod wygasł — wyślij nowy","uk":"Код застарів — надішли новий","de":"Code abgelaufen — sende einen neuen","fr":"Code expiré — envoie-en un nouveau","es":"Código expirado — envía uno nuevo","it":"Codice scaduto — inviane uno nuovo","tr":"Kodun süresi doldu — yeniden gönder","zh":"验证码已过期，请重新发送","ja":"コードの期限切れです","ko":"코드가 만료되었습니다"},
+"Слишком много попыток — код отправлен заново":{"en":"Too many attempts — new code sent","pl":"Za dużo prób — wysłano nowy kod","uk":"Забагато спроб — код надіслано знову","de":"Zu viele Versuche — neuer Code gesendet","zh":"尝试次数过多，已重新发送"},
+"🛡 Защита включена! Данные сохранены":{"en":"🛡 Protection on! Data saved","be":"🛡 Ахова ўключана! Даныя захаваны","pl":"🛡 Ochrona włączona! Dane zapisane","uk":"🛡 Захист увімкнено! Дані збережено","de":"🛡 Schutz an! Daten gespeichert","fr":"🛡 Protection activée ! Données enregistrées","es":"🛡 ¡Protección activada! Datos guardados","it":"🛡 Protezione attiva! Dati salvati","tr":"🛡 Koruma açık! Veriler kaydedildi","zh":"🛡 保护已开启！数据已保存","ja":"🛡 保護オン！データは保存済み","ko":"🛡 보호 켜짐! 데이터 저장됨"},
+"Защита включена. Данные сохранены и не удалятся.":{"en":"Protection is on. Data is saved and will not be deleted.","pl":"Ochrona włączona. Dane zapisane i nie zostaną usunięte.","de":"Schutz an. Daten gespeichert und werden nicht gelöscht.","zh":"保护已开启。数据已保存且不会被删除。"},
+"Защита выключена. Данные не удаляются.":{"en":"Protection is off. Data is not deleted.","pl":"Ochrona wyłączona. Dane nie są usuwane.","de":"Schutz aus. Daten werden nicht gelöscht.","zh":"保护已关闭。数据不会被删除。"},
+"Аккаунт":{"en":"Account","be":"Акаўнт","pl":"Konto","uk":"Акаунт","de":"Konto","fr":"Compte","es":"Cuenta","it":"Account","tr":"Hesap","zh":"账户","ja":"アカウント","ko":"계정"},
+"У аккаунта Яндекс ID пароля игры нет":{"en":"A Yandex ID account has no game password","pl":"Konto Yandex ID nie ma hasła gry","de":"Ein Yandex-ID-Konto hat kein Spielpasswort","zh":"Yandex ID 账户没有游戏密码"}
+});
+if(gameLang!=="ru")applyLangTree(document.body);
+</script>
+
 </body>
 </html>
